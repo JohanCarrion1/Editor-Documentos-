@@ -16,7 +16,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     androidResources {
-        noCompress += ['wasm', 'gz']
+        noCompress += ['wasm', 'traineddata']
     }
 }
 dependencies {

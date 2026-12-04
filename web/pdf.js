@@ -114,7 +114,7 @@ export async function recognize(pdf, index, progress, language = 'spa+eng') {
   const worker = await createWorker(language, 1, {
     workerPath: local('ocr/worker.min.js'), langPath: local('ocr'),
     corePath: local('ocr/tesseract-core-lstm.wasm.js'), workerBlobURL: false,
-    cacheMethod: 'none', logger: progress
+    gzip: false, cacheMethod: 'none', logger: progress
   });
   try {
     const { data } = await worker.recognize(canvas);

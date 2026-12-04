@@ -26,7 +26,20 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Editor-Documentos-Android.apk
+      - name: Verify packaged Android assets and signature
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          python - "$apk" <<'PY_CHECK'
+          import sys
+          from zipfile import ZipFile
+
+          with ZipFile(sys.argv[1]) as apk:
+              for language in ("eng", "spa"):
+                  with apk.open(f"assets/ocr/{language}.traineddata") as model:
+                      assert model.read(2) == b"\x1f\x8b", "OCR model lost its gzip encoding"
+          PY_CHECK
+          cp "$apk" Editor-Documentos-Android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Editor-Documentos-Android
