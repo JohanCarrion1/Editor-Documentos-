@@ -9,7 +9,7 @@ Abre [APK Android en GitHub Actions](https://github.com/JohanCarrion1/Editor-Doc
 ## Herramientas
 
 - Visor con navegación táctil, zoom y búsqueda de texto.
-- Añadir texto, sustituir un área de texto, resaltar, dibujar, insertar imágenes, sellar y comentar.
+- Tocar y editar fragmentos de texto, detectar texto de escaneos con OCR, añadir texto, sustituir un área, resaltar, dibujar, insertar imágenes, sellar y comentar.
 - Crear PDFs de texto o imágenes, combinar archivos, extraer, reordenar, girar, insertar y eliminar páginas.
 - Reconocer texto en español e inglés, exportarlo y añadir una capa de búsqueda con OCR.
 - Exportar PDF, texto o PNG, compartir e imprimir desde Android.
@@ -18,7 +18,7 @@ Abre [APK Android en GitHub Actions](https://github.com/JohanCarrion1/Editor-Doc
 - Comparar el texto por página, medir distancias y configurar título, autor e idioma.
 - Consultar pasajes del documento y generar un resumen extractivo local.
 
-La sustitución de un área rasteriza la página afectada. La censura reconstruye la copia desde imágenes de las páginas y elimina su contenido interactivo. Las consultas y el resumen se basan en el texto del PDF. La firma manuscrita es una anotación gráfica. La compilación actual cubre Android y quedan pendientes las solicitudes remotas con seguimiento, IA generativa, comprobaciones de estándares PDF, producción de impresión avanzada, medios interactivos, etiquetado de accesibilidad, índices incrustados y automatizaciones avanzadas.
+La edición por toque reconstruye la página afectada como imagen con una capa de texto buscable. La fuente y el fondo del fragmento pueden variar. La sustitución manual de un área rasteriza la página afectada. La censura reconstruye la copia desde imágenes de las páginas y elimina su contenido interactivo. Las consultas y el resumen se basan en el texto del PDF. La firma manuscrita es una anotación gráfica. La compilación actual cubre Android y quedan pendientes las solicitudes remotas con seguimiento, IA generativa, comprobaciones de estándares PDF, producción de impresión avanzada, medios interactivos, etiquetado de accesibilidad, índices incrustados y automatizaciones avanzadas.
 
 ## Compilar
 

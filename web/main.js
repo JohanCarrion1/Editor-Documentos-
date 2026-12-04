@@ -2,7 +2,7 @@ import './style.css';
 import { icon } from './icons.js';
 import {
   PDFDocument, StandardFonts, degrees, rgb, PDFHexString,
-  viewPdf, renderPage, pageText, newPdf, imagePdf, imagePage, qpdf, recognize, dataUrl
+  viewPdf, renderPage, pageText, newPdf, imagePdf, imagePage, qpdf, recognize, dataUrl, editableText, replaceTextSpan
 } from './pdf.js';
 
 const $ = id => document.getElementById(id);
@@ -240,6 +240,7 @@ function refresh() {
     await renderPage(state.pdf, state.page, scale * Math.min(2, devicePixelRatio), pageCanvas);
     overlay.width = Math.round(width);
     overlay.height = Math.round(state.viewport.height);
+    state.mode?.paint?.(overlay.getContext('2d'), state.viewport);
   });
   return renderQueue;
 }
@@ -256,6 +257,7 @@ function setMode(mode) {
   $('mode-label').textContent = mode.label;
   overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
   updateControls();
+  mode.paint?.(overlay.getContext('2d'), state.viewport);
 }
 
 function stopMode() {
@@ -293,6 +295,7 @@ overlay.onpointerdown = event => {
 overlay.onpointermove = event => {
   if (gesture?.id !== event.pointerId) return;
   gesture.points.push(point(event));
+  if (state.mode.kind === 'point') return;
   const context = overlay.getContext('2d');
   context.clearRect(0, 0, overlay.width, overlay.height);
   context.strokeStyle = '#17674b';
@@ -407,6 +410,60 @@ function redact() {
     hint: 'La copia censurada convierte todas las páginas en imágenes y elimina el texto seleccionable, archivos adjuntos y campos interactivos. El área marcada queda cubierta en la imagen.',
     confirm: 'Seleccionar área',
   });
+}
+
+async function editExistingText(forceOcr = false) {
+  let selection;
+  notify('Detectando texto de la página…', true);
+  try {
+    selection = await editableText(state.pdf, state.page, progress => {
+      if (progress.status === 'recognizing text') {
+        notify('Reconociendo el escaneo · ' + Math.round(progress.progress * 100) + '%', true);
+      }
+    }, forceOcr);
+  } finally {
+    notify('');
+  }
+  if (!selection.spans.length) {
+    notify('No se detectó texto en esta página. Puedes marcar un área manualmente.');
+    return;
+  }
+  const mode = {
+    kind: 'point', label: 'Toca el texto que quieres cambiar',
+    paint(context, viewport) {
+      const ratio = viewport.width / selection.viewport.width;
+      context.fillStyle = '#79e6b72b';
+      for (const span of selection.spans) {
+        context.fillRect(span.x * ratio, span.y * ratio, span.width * ratio, span.height * ratio);
+      }
+    },
+    apply(points, viewport) {
+      const ratio = selection.viewport.width / viewport.width;
+      const [x, y] = points[0].map(value => value * ratio);
+      const candidates = selection.spans.map(span => {
+        const dx = Math.max(span.x - x, x - span.x - span.width, 0);
+        const dy = Math.max(span.y - y, y - span.y - span.height, 0);
+        return { span, distance: Math.hypot(dx, dy) };
+      }).sort((a, b) => a.distance - b.distance);
+      const closest = candidates[0];
+      if (closest.distance > 9 * ratio) {
+        setMode(mode);
+        notify('Toca uno de los fragmentos resaltados.');
+        return;
+      }
+      const selected = closest.span;
+      fields('Editar texto existente', [{ name: 'text', label: 'Texto', value: selected.text, required: false }],
+        async ({ text }) => {
+          if (text === selected.text) return setMode(mode);
+          const page = state.page;
+          const updated = await replaceTextSpan(state.bytes, state.pdf, page, selection, selected, text.trim());
+          await loadDocument(updated, state.name, { page, remember: true });
+          notify('Texto actualizado');
+        }, { hint: selection.ocr ? 'Revisa el texto reconocido del escaneo antes de aplicar.' :
+          'El texto se ajusta al espacio disponible. La página conserva su apariencia como imagen con texto buscable.', confirm: 'Aplicar cambio' });
+    },
+  };
+  setMode(mode);
 }
 
 function replaceRegion() {
@@ -805,6 +862,8 @@ function signatures() {
 
 function editing() {
   showTools('Editar PDF', [
+    ['Editar texto existente', 'edit', editExistingText],
+    ['Editar texto con OCR', 'scan', () => editExistingText(true)],
     ['Añadir texto', 'edit', addText],
     ['Reemplazar texto en un área', 'edit', replaceRegion],
     ['Resaltar área', 'edit', highlight],
