@@ -1,0 +1,33 @@
+# Editor de Documentos
+
+Editor PDF en español para Android. El procesamiento de documentos, el OCR y el cifrado se realizan en el dispositivo. Los archivos se abren con el selector de Android y se guardan como copias.
+
+## Instalar
+
+Abre [APK Android en GitHub Actions](https://github.com/JohanCarrion1/Editor-Documentos-/actions/workflows/android.yml), selecciona una ejecución exitosa y descarga **Editor-Documentos-Android** desde **Artifacts**. Extrae el ZIP y abre `Editor-Documentos-Android.apk` en Android 8 o posterior. El artefacto usa firma de depuración. Instalaciones generadas en ejecuciones distintas pueden tener firmas diferentes.
+
+## Herramientas
+
+- Visor con navegación táctil, zoom y búsqueda de texto.
+- Añadir texto, sustituir un área de texto, resaltar, dibujar, insertar imágenes, sellar y comentar.
+- Crear PDFs de texto o imágenes, combinar archivos, extraer, reordenar, girar, insertar y eliminar páginas.
+- Reconocer texto en español e inglés, exportarlo y añadir una capa de búsqueda con OCR.
+- Exportar PDF, texto o PNG, compartir e imprimir desde Android.
+- Añadir y rellenar campos de texto y trazar una firma manuscrita.
+- Proteger con contraseña, censurar zonas, optimizar o rasterizar para reducir tamaño.
+- Comparar el texto por página, medir distancias y configurar título, autor e idioma.
+- Consultar pasajes del documento y generar un resumen extractivo local.
+
+La sustitución de un área y la censura rasterizan la página afectada. Las consultas y el resumen se basan en el texto del PDF. La firma manuscrita es una anotación gráfica. La compilación actual cubre Android y quedan pendientes la firma con certificados, solicitudes remotas con seguimiento, IA generativa, comprobaciones de estándares PDF, producción de impresión avanzada, medios interactivos, etiquetado de accesibilidad, índices incrustados y automatizaciones avanzadas.
+
+## Compilar
+
+Requiere Node.js 22, JDK 17, Gradle 8.11.1 y Android SDK 35.
+
+```sh
+npm ci
+npm run build
+gradle :app:assembleDebug :app:lintDebug
+```
+
+`npm run dev` abre la interfaz en el navegador. La instalación Android habilita el selector nativo para guardar, la hoja de compartir de Android y el servicio de impresión.

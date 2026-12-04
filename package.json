@@ -1,0 +1,21 @@
+{
+  "name": "editor-documentos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite web --host 0.0.0.0",
+    "build": "vite build web --outDir ../app/src/main/assets --emptyOutDir",
+    "prebuild": "node scripts/assets.mjs",
+    "predev": "node scripts/assets.mjs"
+  },
+  "dependencies": {
+    "@neslinesli93/qpdf-wasm": "0.3.1",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/spa": "1.0.0",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.10.38",
+    "tesseract.js": "5.1.1",
+    "tesseract.js-core": "5.1.1",
+    "vite": "6.4.1"
+  }
+}

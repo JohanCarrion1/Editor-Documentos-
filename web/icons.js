@@ -1,0 +1,24 @@
+const icons = {
+  file: 'M7 3h7l5 5v13H5V3z M14 3v6h5 M8 13h8m-8 4h6',
+  folder: 'M3 6h7l2 2h9v11H3z', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
+  download: 'M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4', upload: 'M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4',
+  back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', undo: 'M8 5l-5 5 5 5m-5-5h11a5 5 0 0 1 0 10',
+  search: 'M15 15l5 5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
+  grid: 'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
+  edit: 'm5 15-1 5 5-1L20 8l-4-4z M13 7l4 4',
+  pages: 'M8 3h12v14H8z M4 7v14h12', merge: 'M5 4v7l7 6m7-13v7l-7 6m0 0v4',
+  pen: 'M3 19h18M4 15c2-2 3-6 5-8s4-1 3 2-3 5-1 6c1 1 3-3 5-2l3 2',
+  shield: 'M12 2l8 4v5c0 5-4 8-8 11-4-3-8-6-8-11V6z',
+  scan: 'M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M7 12h10',
+  comment: 'M3 4h18v13H9l-6 4z M7 9h10m-10 4h6',
+  form: 'M5 3h14v18H5z M8 8h8m-8 4h8m-8 4h5',
+  share: 'M12 15V3m-4 4 4-4 4 4M5 12H3v9h18v-9h-2',
+  image: 'M3 4h18v16H3z M3 17l5-5 4 4 3-4 6 6 M15 8h.02',
+  close: 'M6 6l12 12M18 6 6 18', spark: 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
+  ruler: 'M3 15L15 3l6 6L9 21z M8 11l2 2m1-5 2 2m1-5 2 2',
+  stamp: 'M8 14v-3l2-2V5h4v4l2 2v3m-10 0h12v4H6zm1 7h10',
+  print: 'M7 8V3h10v5M7 16H3V8h18v8h-4M7 13h10v8H7z',
+};
+export function icon(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + icons[name] + '"/></svg>';
+}
