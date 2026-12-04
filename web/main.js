@@ -783,8 +783,20 @@ function metadata() {
   });
 }
 
+function signWithCertificate() {
+  selectFiles('.p12,.pfx,application/x-pkcs12', false, ([file]) => {
+    fields('Firmar con certificado', [{ name: 'password', label: 'Contraseña del certificado', type: 'password', required: false }],
+      async ({ password }) => {
+        const { signCertificate } = await import('./certificate.js');
+        const signed = await signCertificate(state.bytes, state.page, new Uint8Array(await file.arrayBuffer()), password);
+        await send(pdfBlob(signed), baseName() + '-firmado.pdf');
+      }, { hint: 'El certificado RSA y su clave se procesan en el dispositivo. La firma se guarda en una copia del PDF.', confirm: 'Firmar y guardar' });
+  });
+}
+
 function signatures() {
   showTools('Rellenar y firmar', [
+    ['Firmar con certificado', 'shield', signWithCertificate],
     ['Firma manuscrita', 'pen', () => draw('Dibuja tu firma sobre la página', rgb(0.08, 0.21, 0.43))],
     ['Rellenar campos de texto', 'form', fillForm],
     ['Compartir para revisión o firma', 'share', () => send(pdfBlob(), state.name, 'share')],
@@ -824,6 +836,7 @@ const allTools = [
   ['Preparar formulario', 'form', prepareForm], ['Rellenar y firmar', 'pen', signatures],
   ['Agregar comentario', 'comment', comment], ['Ver comentarios', 'comment', commentsList],
   ['Convertir imágenes a PDF', 'image', convertImages], ['Agregar sello', 'stamp', () => addText('Agregar sello de texto', 'REVISADO')],
+  ['Firmar con certificado', 'shield', signWithCertificate],
   ['Imprimir', 'print', () => send(pdfBlob(), state.name, 'print')], ['Medir objetos', 'ruler', measure],
   ['Comparar texto de PDFs', 'pages', compare], ['Insertar imagen', 'image', imageOverlay],
   ['Título, autor e idioma', 'form', metadata], ['Buscar texto', 'search', find],
