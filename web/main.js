@@ -390,9 +390,11 @@ async function rasterEdit(area, viewport, replacement) {
           font, size, color: rgb(0.09, 0.16, 0.13),
         });
       }
-    } else {
+    } else if (replacement) {
       const [copy] = await target.copyPages(source, [index]);
       target.addPage(copy);
+    } else {
+      await imagePage(target, state.pdf, index);
     }
   }
   await loadDocument(await target.save(), state.name, { page, remember: true });
@@ -402,7 +404,7 @@ function redact() {
   fields('Censurar contenido', [], () => {
     rectangle('Arrastra sobre la información que quieras eliminar', rasterEdit);
   }, {
-    hint: 'La página seleccionada se convierte en imagen con el área censurada integrada. El archivo original conserva su contenido.',
+    hint: 'La copia censurada convierte todas las páginas en imágenes y elimina el texto seleccionable, archivos adjuntos y campos interactivos. El área marcada queda cubierta en la imagen.',
     confirm: 'Seleccionar área',
   });
 }
@@ -876,7 +878,13 @@ const actions = {
 
 for (const [id, action] of Object.entries(actions)) $(id).onclick = () => run(action);
 
-new ResizeObserver(() => { if (state.pdf) run(refresh); }).observe(stage);
+let stageWidth = 0;
+new ResizeObserver(() => {
+  const width = stage.clientWidth;
+  if (width === stageWidth) return;
+  stageWidth = width;
+  if (state.pdf && width && !state.busy) run(refresh);
+}).observe(stage);
 stage.addEventListener('touchstart', event => {
   if (!state.mode && state.zoom === 1 && event.touches.length === 1) {
     const touch = event.touches[0];

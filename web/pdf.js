@@ -25,7 +25,9 @@ export async function qpdf(bytes, command) {
 
 export async function renderPage(pdf, index, scale, canvas = document.createElement('canvas')) {
   const page = await pdf.getPage(index + 1);
-  const viewport = page.getViewport({ scale });
+  const bounds = page.getViewport({ scale: 1 });
+  const safeScale = Math.min(scale, 4096 / Math.max(bounds.width, bounds.height));
+  const viewport = page.getViewport({ scale: safeScale });
   canvas.width = Math.max(1, Math.round(viewport.width));
   canvas.height = Math.max(1, Math.round(viewport.height));
   await page.render({ canvasContext: canvas.getContext('2d'), viewport, background: '#ffffff' }).promise;
@@ -102,7 +104,7 @@ export async function imagePage(target, pdf, index, { quality = 0.82, scale = 1.
   const format = rectangle ? 'image/png' : 'image/jpeg';
   const url = canvas.toDataURL(format, quality);
   const image = await (rectangle ? target.embedPng(url) : target.embedJpg(url));
-  const dims = [viewport.width / scale, viewport.height / scale];
+  const dims = [viewport.width / viewport.scale, viewport.height / viewport.scale];
   target.addPage(dims).drawImage(image, { x: 0, y: 0, width: dims[0], height: dims[1] });
 }
 
