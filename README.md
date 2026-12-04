@@ -6,6 +6,10 @@ Editor PDF en español para Android. El procesamiento de documentos, el OCR y el
 
 Abre [APK Android en GitHub Actions](https://github.com/JohanCarrion1/Editor-Documentos-/actions/workflows/android.yml), selecciona una ejecución exitosa y descarga **Editor-Documentos-Android** desde **Artifacts**. Extrae el ZIP y abre `Editor-Documentos-Android.apk` en Android 8 o posterior. El artefacto usa firma de depuración. Instalaciones generadas en ejecuciones distintas pueden tener firmas diferentes.
 
+## Biblioteca local
+
+Recientes guarda una copia local de los PDF abiertos o creados. Puedes buscar por nombre, marcar favoritos o quitar una copia desde sus opciones. Para conservar una edición como archivo en Android, usa **Guardar**. La biblioteca admite hasta 15 documentos y 64 MB, con un límite de 32 MB por archivo.
+
 ## Herramientas
 
 - Visor con navegación táctil, zoom y búsqueda de texto.

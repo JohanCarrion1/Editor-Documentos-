@@ -1,4 +1,7 @@
 const icons = {
+  home: 'm3 11 9-8 9 8M5 10v11h5v-6h4v6h5V10',
+  star: 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z',
+  more: 'M12 5h.01M12 12h.01M12 19h.01',
   file: 'M7 3h7l5 5v13H5V3z M14 3v6h5 M8 13h8m-8 4h6',
   folder: 'M3 6h7l2 2h9v11H3z', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
   download: 'M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4', upload: 'M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4',

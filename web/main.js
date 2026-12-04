@@ -1,5 +1,6 @@
 import './style.css';
 import { icon } from './icons.js';
+import { documents, rememberDocument, updateDocument } from './library.js';
 import {
   PDFDocument, StandardFonts, degrees, rgb, PDFHexString,
   viewPdf, renderPage, pageText, newPdf, imagePdf, imagePage, qpdf, recognize, dataUrl, editableText, replaceTextSpan
@@ -162,6 +163,8 @@ async function loadDocument(bytes, name, { remember = false, page = 0 } = {}) {
   state.page = Math.min(page, pdf.numPages - 1);
   state.mode = null;
   $('home').hidden = true;
+  $('home-controls').hidden = true;
+  $('library-search').hidden = true;
   $('editor').hidden = false;
   by('.header-actions').hidden = false;
   $('filename').textContent = name;
@@ -171,28 +174,32 @@ async function loadDocument(bytes, name, { remember = false, page = 0 } = {}) {
   }
 }
 
-async function openFile(file) {
+async function openFile(file, next) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   try {
     await loadFresh(bytes, file.name);
+    await next?.();
   } catch (error) {
     if (error.name !== 'PasswordException') throw error;
     fields('Abrir PDF protegido', [{ name: 'password', label: 'Contraseña', type: 'password' }], async ({ password }) => {
       try {
         const decrypted = await qpdf(bytes, ['--password=' + password, '--decrypt', '/entrada.pdf', '/salida.pdf']);
-        await loadFresh(decrypted, file.name);
+        await loadFresh(decrypted, file.name, bytes);
       } catch {
         notify('La contraseña es incorrecta o el PDF no se puede abrir.');
+        return;
       }
+      await next?.();
     }, { confirm: 'Abrir' });
   }
 }
 
-async function loadFresh(bytes, name) {
+async function loadFresh(bytes, name, original = bytes) {
   await loadDocument(bytes, name);
   state.history = [];
   state.zoom = 1;
   await refresh();
+  try { await rememberDocument(original, name); } catch (error) { console.warn(error); }
 }
 
 async function edit(handler, page = state.page) {
@@ -298,8 +305,8 @@ overlay.onpointermove = event => {
   if (state.mode.kind === 'point') return;
   const context = overlay.getContext('2d');
   context.clearRect(0, 0, overlay.width, overlay.height);
-  context.strokeStyle = '#17674b';
-  context.fillStyle = '#79e6b766';
+  context.strokeStyle = '#aa7f2a';
+  context.fillStyle = '#efce7966';
   context.lineWidth = 2;
   context.lineCap = 'round';
   if (state.mode.kind === 'rect') {
@@ -432,7 +439,7 @@ async function editExistingText(forceOcr = false) {
     kind: 'point', label: 'Toca el texto que quieres cambiar',
     paint(context, viewport) {
       const ratio = viewport.width / selection.viewport.width;
-      context.fillStyle = '#79e6b72b';
+      context.fillStyle = '#efce7938';
       for (const span of selection.spans) {
         context.fillRect(span.x * ratio, span.y * ratio, span.width * ratio, span.height * ratio);
       }
@@ -876,6 +883,7 @@ function editing() {
 function showTools(title, tools, closeOnPick = true) {
   const grid = node('div');
   grid.id = 'tool-grid';
+  if (title === 'Acciones rápidas') grid.classList.add('quick-sheet');
   for (const [label, glyph, action] of tools) {
     grid.append(button(label, glyph, () => {
       if (closeOnPick) sheet.close();
@@ -908,13 +916,116 @@ const dockTools = [
 ];
 for (const [label, glyph, action] of dockTools) dock.append(button(label, glyph, action, ''));
 
+function openPdf(next) {
+  selectFiles('.pdf,application/pdf', false, ([file]) => openFile(file, next));
+}
+
 const shortcuts = [
-  ['Escanear imágenes', 'scan', convertImages],
-  ['Combinar PDFs', 'merge', merge],
-  ['Editar un PDF', 'edit', () => selectFiles('.pdf,application/pdf', false, ([file]) => openFile(file))],
-  ['Convertir a PDF', 'image', createMenu],
+  ['Editar PDF', 'edit', () => openPdf(editing)],
+  ['Organizar', 'pages', () => openPdf(organize)],
+  ['Firmar', 'pen', () => openPdf(signatures)],
+  ['Exportar', 'download', () => openPdf(exportsMenu)],
+  ['Escanear', 'scan', convertImages],
 ];
-for (const [label, glyph, action] of shortcuts) $('shortcuts').append(button(label, glyph, action));
+for (const [label, glyph, action] of shortcuts) {
+  $('shortcuts').append(button(label, glyph, action, 'shortcut'));
+}
+
+let favoritesOnly = false;
+const sizeFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
+
+function fileMenu(entry) {
+  showTools(entry.name, [
+    ['Abrir PDF', 'folder', () => openFile(new File([entry.blob], entry.name, { type: mimePdf }))],
+    [entry.starred ? 'Quitar de favoritos' : 'Marcar como favorito', 'star', async () => {
+      await updateDocument({ ...entry, starred: !entry.starred });
+      await renderLibrary();
+    }],
+    ['Quitar de la biblioteca', 'close', async () => {
+      await updateDocument(entry, true);
+      await renderLibrary();
+    }],
+  ]);
+}
+
+function libraryRows(target, entries) {
+  target.replaceChildren();
+  for (const entry of entries) {
+    const row = node('div', 'file-row');
+    const file = button('', 'file', () => {
+      if (sheet.open) sheet.close();
+      return openFile(new File([entry.blob], entry.name, { type: mimePdf }));
+    }, 'file-open');
+    const copy = node('span', 'file-copy');
+    const size = entry.blob.size / 1024;
+    copy.append(node('strong', '', entry.name), node('small', '',
+      (entry.starred ? 'Favorito · ' : '') + 'PDF · ' +
+      (size >= 1024 ? sizeFormat.format(size / 1024) + ' MB' : sizeFormat.format(size) + ' KB')));
+    file.append(copy);
+    const more = button('', 'more', () => fileMenu(entry), 'icon-button');
+    more.setAttribute('aria-label', 'Opciones de ' + entry.name);
+    row.append(file, more);
+    target.append(row);
+  }
+}
+
+async function renderLibrary() {
+  const list = $('library-list');
+  $('recent-tab').setAttribute('aria-pressed', String(!favoritesOnly));
+  $('favorite-tab').setAttribute('aria-pressed', String(favoritesOnly));
+  try {
+    const entries = (await documents()).filter(entry => !favoritesOnly || entry.starred);
+    libraryRows(list, entries);
+    if (entries.length) return;
+    const empty = node('div', 'library-empty');
+    const visual = node('span', 'empty-icon');
+    visual.innerHTML = icon(favoritesOnly ? 'star' : 'file');
+    const copy = node('div');
+    copy.append(node('strong', '', favoritesOnly ? 'Aún no hay favoritos' : 'Aún no hay documentos'),
+      node('p', '', favoritesOnly ? 'Marca un PDF desde sus opciones.' : 'Abre o crea un PDF para verlo aquí.'));
+    empty.append(visual, copy);
+    list.append(empty);
+  } catch {
+    list.replaceChildren(node('p', 'sheet-note', 'La biblioteca local no está disponible.'));
+  }
+}
+
+async function librarySearch() {
+  const entries = await documents();
+  const body = node('div');
+  const label = node('label', 'field', 'Nombre del PDF');
+  const input = node('input');
+  input.type = 'search';
+  label.append(input);
+  const results = node('div', 'search-results');
+  function update() {
+    const query = input.value.trim().toLocaleLowerCase();
+    const matches = entries.filter(entry => entry.name.toLocaleLowerCase().includes(query));
+    libraryRows(results, matches);
+    if (!matches.length) results.append(node('p', 'sheet-note', 'No hay coincidencias.'));
+  }
+  input.oninput = update;
+  body.append(label, results);
+  dialog('Buscar en la biblioteca', body);
+  update();
+  input.focus();
+}
+
+function homeTools() {
+  const availableWithoutPdf = new Set([createMenu, merge, convertImages]);
+  showTools('Herramientas PDF', allTools.map(([label, glyph, action]) =>
+    [label, glyph, availableWithoutPdf.has(action) ? action : () => openPdf(action)]));
+}
+
+function quickActions() {
+  showTools('Acciones rápidas', [
+    ['Abrir PDF', 'folder', () => openPdf()],
+    ['Crear PDF', 'plus', createMenu],
+    ['Editar PDF', 'edit', () => openPdf(editing)],
+    ['Combinar archivos', 'merge', merge],
+    ['Convertir imágenes', 'image', convertImages],
+  ]);
+}
 
 for (const element of document.querySelectorAll('[data-icon]')) element.innerHTML = icon(element.dataset.icon);
 
@@ -926,6 +1037,9 @@ async function closeDocument() {
   state.mode = null;
   renderId++;
   $('home').hidden = false;
+  $('home-controls').hidden = false;
+  $('library-search').hidden = false;
+  await renderLibrary();
   $('editor').hidden = true;
   by('.header-actions').hidden = true;
   await renderQueue.catch(() => {});
@@ -933,7 +1047,16 @@ async function closeDocument() {
 }
 
 const actions = {
-  open: () => selectFiles('.pdf,application/pdf', false, ([file]) => openFile(file)),
+  open: () => openPdf(),
+  'library-search': librarySearch,
+  'quick-add': quickActions,
+  'home-tab': () => $('home').scrollTo({ top: 0, behavior: 'smooth' }),
+  'files-tab': () => $('library').scrollIntoView({ behavior: 'smooth', block: 'start' }),
+  'tools-tab': homeTools,
+  'featured-edit': () => openPdf(editing),
+  'featured-merge': merge,
+  'recent-tab': () => { favoritesOnly = false; return renderLibrary(); },
+  'favorite-tab': () => { favoritesOnly = true; return renderLibrary(); },
   create: createMenu, save: () => send(pdfBlob(), state.name), undo, find,
   back: () => state.history.length ? fields('Cerrar el documento', [], closeDocument, {
     hint: 'Si todavía no guardaste una copia, los cambios de esta sesión se perderán.',
@@ -949,6 +1072,8 @@ const actions = {
 };
 
 for (const [id, action] of Object.entries(actions)) $(id).onclick = () => run(action);
+
+renderLibrary();
 
 let stageWidth = 0;
 new ResizeObserver(() => {
