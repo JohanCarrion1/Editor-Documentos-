@@ -54,6 +54,7 @@ function notify(message, persistent = false) {
 async function run(action) {
   if (state.busy) return;
   state.busy = true;
+  $('app').setAttribute('aria-busy', 'true');
   try {
     await action();
   } catch (error) {
@@ -61,6 +62,7 @@ async function run(action) {
     notify(error?.message || 'No se pudo completar la operación.');
   } finally {
     state.busy = false;
+    $('app').setAttribute('aria-busy', 'false');
   }
 }
 
