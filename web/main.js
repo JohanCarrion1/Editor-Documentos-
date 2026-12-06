@@ -72,7 +72,9 @@ function dialog(title, content) {
   const header = node('div', 'sheet-head');
   const close = button('', 'close', () => sheet.close(), 'icon-button');
   close.setAttribute('aria-label', 'Cerrar');
-  header.append(node('h2', '', title), close);
+  const heading = node('h2', '', title);
+  heading.id = 'sheet-title';
+  header.append(heading, close);
   form.append(header, content);
   if (!sheet.open) sheet.showModal();
   form.onsubmit = event => event.preventDefault();
@@ -166,7 +168,7 @@ async function loadDocument(bytes, name, { remember = false, page = 0 } = {}) {
   $('home-controls').hidden = true;
   $('library-search').hidden = true;
   $('editor').hidden = false;
-  by('.header-actions').hidden = false;
+  by('.header').hidden = true;
   $('filename').textContent = name;
   await refresh();
   if (previous) {
@@ -880,9 +882,10 @@ function editing() {
   ]);
 }
 
-function showTools(title, tools, closeOnPick = true) {
+function showTools(title, tools, closeOnPick = true, gallery = false) {
   const grid = node('div');
   grid.id = 'tool-grid';
+  grid.classList.toggle('tool-gallery', gallery);
   if (title === 'Acciones rápidas') grid.classList.add('quick-sheet');
   for (const [label, glyph, action] of tools) {
     grid.append(button(label, glyph, () => {
@@ -910,11 +913,17 @@ const allTools = [
 ];
 
 const dockTools = [
-  ['Herramientas', 'grid', () => showTools('Todas las herramientas', allTools)],
-  ['Editar', 'edit', editing], ['Páginas', 'pages', organize],
-  ['Firmar', 'pen', signatures], ['Compartir', 'share', exportsMenu],
+  ['Editar', 'edit', editing],
+  ['Comentar', 'comment', comment],
+  ['Resaltar', 'highlight', highlight],
+  ['Dibujar', 'draw', () => draw('Dibuja sobre el documento', rgb(0.08, 0.38, 0.27))],
+  ['Firmar', 'pen', signatures],
+  ['Exportar', 'download', exportsMenu],
+  ['Más', 'grid', () => showTools('Más herramientas', allTools, true, true)],
 ];
-for (const [label, glyph, action] of dockTools) dock.append(button(label, glyph, action, ''));
+for (const [label, glyph, action] of dockTools) {
+  dock.append(button(label, glyph, action, ''));
+}
 
 function openPdf(next) {
   selectFiles('.pdf,application/pdf', false, ([file]) => openFile(file, next));
@@ -922,6 +931,7 @@ function openPdf(next) {
 
 const shortcuts = [
   ['Editar PDF', 'edit', () => openPdf(editing)],
+  ['Crear PDF', 'plus', createMenu],
   ['Organizar', 'pages', () => openPdf(organize)],
   ['Firmar', 'pen', () => openPdf(signatures)],
   ['Exportar', 'download', () => openPdf(exportsMenu)],
@@ -1014,7 +1024,7 @@ async function librarySearch() {
 function homeTools() {
   const availableWithoutPdf = new Set([createMenu, merge, convertImages]);
   showTools('Herramientas PDF', allTools.map(([label, glyph, action]) =>
-    [label, glyph, availableWithoutPdf.has(action) ? action : () => openPdf(action)]));
+    [label, glyph, availableWithoutPdf.has(action) ? action : () => openPdf(action)]), true, true);
 }
 
 function quickActions() {
@@ -1041,7 +1051,7 @@ async function closeDocument() {
   $('library-search').hidden = false;
   await renderLibrary();
   $('editor').hidden = true;
-  by('.header-actions').hidden = true;
+  by('.header').hidden = false;
   await renderQueue.catch(() => {});
   await pdf.destroy();
 }
@@ -1055,6 +1065,13 @@ const actions = {
   'tools-tab': homeTools,
   'featured-edit': () => openPdf(editing),
   'featured-merge': merge,
+  'viewer-share': () => send(pdfBlob(), state.name, 'share'),
+  'viewer-summary': summary,
+  'viewer-more': () => showTools('Opciones del documento', [
+    ['Organizar páginas', 'pages', organize],
+    ['Exportar PDF', 'download', exportsMenu],
+    ['Más herramientas', 'grid', () => showTools('Más herramientas', allTools, true, true)],
+  ]),
   'recent-tab': () => { favoritesOnly = false; return renderLibrary(); },
   'favorite-tab': () => { favoritesOnly = true; return renderLibrary(); },
   create: createMenu, save: () => send(pdfBlob(), state.name), undo, find,

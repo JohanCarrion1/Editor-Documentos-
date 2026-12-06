@@ -8,6 +8,8 @@ const icons = {
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', undo: 'M8 5l-5 5 5 5m-5-5h11a5 5 0 0 1 0 10',
   search: 'M15 15l5 5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
   grid: 'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
+  highlight: 'm4 16 10-10 4 4L8 20H4z M12 8l4 4M4 22h16',
+  draw: 'M3 20c3 0 4-11 8-11 3 0-1 9 2 9 2 0 2-4 4-4l4 2M16 6l3-3 2 2-3 3',
   edit: 'm5 15-1 5 5-1L20 8l-4-4z M13 7l4 4',
   pages: 'M8 3h12v14H8z M4 7v14h12', merge: 'M5 4v7l7 6m7-13v7l-7 6m0 0v4',
   pen: 'M3 19h18M4 15c2-2 3-6 5-8s4-1 3 2-3 5-1 6c1 1 3-3 5-2l3 2',
@@ -23,5 +25,11 @@ const icons = {
   print: 'M7 8V3h10v5M7 16H3V8h18v8h-4M7 13h10v8H7z',
 };
 export function icon(name) {
+  if (name === 'brand') {
+    return '<svg viewBox="24 23 60 62" aria-hidden="true">' +
+      '<path fill="#80672f" d="M29 69V31q0-4 4-4h30l12 12v4H44q-6 0-6 6v26h-3q-6 0-6-6Z"/>' +
+      '<path fill="#f3d889" fill-rule="evenodd" d="M42 43q0-5 5-5h19l13 13v25q0 5-5 5H47q-5 0-5-5Z M66 43v10h10Z M51 67l-2 8 8-2 13-13-6-6Z M62 57l6 6 2-2-6-6Z"/>' +
+      '</svg>';
+  }
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + icons[name] + '"/></svg>';
 }

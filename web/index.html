@@ -3,31 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111113">
+  <meta name="theme-color" content="#0B0B0D">
   <title>Editor de Documentos</title>
 </head>
 <body>
   <div id="app">
     <header class="header">
-      <div class="brand"><span class="brand-mark" data-icon="file"></span><b>Documentos</b></div>
+      <div class="brand"><span class="brand-mark" data-icon="brand"></span><b>Documentos</b></div>
       <button id="library-search" class="icon-button" aria-label="Buscar en la biblioteca" data-icon="search"></button>
-      <div class="header-actions" hidden>
-        <button id="undo" class="icon-button" aria-label="Deshacer" data-icon="undo"></button>
-        <button id="save" class="save-button"><span data-icon="download"></span> Guardar</button>
-      </div>
     </header>
     <main id="home">
       <div class="home-heading">
-        <h1>Tu biblioteca</h1>
+        <h1>Documentos PDF</h1>
         <button id="open" class="open-button"><span data-icon="folder"></span>Abrir PDF</button>
       </div>
       <div class="featured" aria-label="Acciones destacadas">
         <button id="featured-edit" class="feature-card feature-edit">
-          <span class="feature-copy"><strong>Edita a tu manera</strong><span>Corrige texto y ajusta tus PDF.</span><span class="feature-link">Editar PDF <i data-icon="next"></i></span></span>
+          <span class="feature-copy"><strong>Editar texto</strong><span>Toca un fragmento y corrígelo.</span><span class="feature-link">Editar PDF <i data-icon="next"></i></span></span>
           <span class="feature-art" aria-hidden="true"><i></i><i></i><i data-icon="edit"></i></span>
         </button>
         <button id="featured-merge" class="feature-card feature-merge">
-          <span class="feature-copy"><strong>Todo en un PDF</strong><span>Reúne tus archivos en orden.</span><span class="feature-link">Combinar <i data-icon="next"></i></span></span>
+          <span class="feature-copy"><strong>Combinar PDF</strong><span>Reúne varios archivos en uno.</span><span class="feature-link">Combinar <i data-icon="next"></i></span></span>
           <span class="feature-art" aria-hidden="true"><i></i><i></i><i data-icon="merge"></i></span>
         </button>
       </div>
@@ -54,6 +50,15 @@
         <button id="back" class="icon-button" aria-label="Cerrar documento" data-icon="back"></button>
         <div class="document-name"><strong id="filename"></strong><small id="doc-info"></small></div>
         <button id="find" class="icon-button" aria-label="Buscar texto" data-icon="search"></button>
+        <button id="viewer-share" class="icon-button" aria-label="Compartir PDF" data-icon="share"></button>
+        <button id="viewer-more" class="icon-button" aria-label="Opciones del documento" data-icon="more"></button>
+      </div>
+      <div class="viewer-actions">
+        <button id="viewer-summary"><span data-icon="spark"></span>Resumen local</button>
+        <div class="viewer-save">
+          <button id="undo" class="icon-button" aria-label="Deshacer" data-icon="undo"></button>
+          <button id="save" class="save-button"><span data-icon="download"></span> Guardar</button>
+        </div>
       </div>
       <div id="stage">
         <div id="paper"><canvas id="page"></canvas><canvas id="overlay" hidden></canvas></div>
@@ -70,7 +75,7 @@
       <nav id="dock" aria-label="Herramientas de edición"></nav>
     </main>
     <input id="picker" type="file" hidden>
-    <dialog id="sheet"><form method="dialog" id="sheet-form"></form></dialog>
+    <dialog id="sheet" aria-labelledby="sheet-title"><form method="dialog" id="sheet-form"></form></dialog>
     <div id="status" role="status" aria-live="polite" hidden></div>
   </div>
   <script type="module" src="./main.js"></script>

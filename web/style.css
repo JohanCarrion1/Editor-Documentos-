@@ -102,3 +102,63 @@ dialog::backdrop{background:#0009}
 .result-list{display:grid;gap:6px}.result-list button{padding:8px;text-align:left;background:var(--panel);overflow-wrap:anywhere}
 #status{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:5;width:max-content;max-width:calc(100% - 30px);color:var(--text);background:#2c2517;border:1px solid #6b572f;border-radius:13px;padding:12px 16px;font-size:13px;box-shadow:0 4px 20px #0007;pointer-events:none}
 @media(max-width:350px){.header{padding-inline:12px}.save-button{padding-inline:8px}.feature-art{right:9%;scale:.88}}
+
+/* Compact launcher and reading controls. */
+:root{--bg:#0b0b0d;--panel:#18181c;--raised:#222228;--line:#303036}
+.header{min-height:62px;padding:7px 17px;background:#101013}
+.brand-mark{padding:6px;background:#191715;border:1px solid #544729;color:var(--gold)}
+.brand-mark svg{width:24px;height:24px}
+#home{padding-top:18px}
+.home-heading{margin-bottom:16px}
+h1{font:650 clamp(21px,5.8vw,36px)/1.04 system-ui,sans-serif;letter-spacing:-.055em}
+.open-button{min-height:44px}
+.feature-card{min-height:116px;border-radius:13px;align-items:center;padding:12px 12px 12px 94px;background:linear-gradient(110deg,#262018,#141315 64%)}
+.feature-card.feature-merge{background:linear-gradient(110deg,#29263b,#17161e 64%)}
+.feature-copy{max-width:100%;gap:4px}
+.feature-copy strong{font:650 16px/1.18 system-ui,sans-serif;letter-spacing:-.02em}
+.feature-copy>span:nth-child(2){color:#cbc7bc}
+.feature-link{margin-top:5px}
+.feature-art{left:22px;right:auto;width:40px;height:56px}
+.feature-art i:nth-child(1){transform:translate(12px,-8px) rotate(22deg)}
+.feature-art i:nth-child(2){transform:translate(6px,-4px) rotate(11deg)}
+.feature-art svg{width:21px;height:21px}
+.shortcuts{margin-top:20px}
+#shortcuts{gap:7px}
+.shortcut{flex-basis:57px;font-size:10.5px}
+.shortcut>span:first-child{width:50px;height:47px;border-radius:12px}
+.shortcut:nth-child(2)>span:first-child{background:#292137;border-color:#483856;color:#d9c2fa}
+.shortcut:nth-child(3)>span:first-child{background:#1f2a24;border-color:#324a3f;color:#a4ddbd}
+.shortcut:nth-child(4)>span:first-child{background:#26223a;border-color:#3c3458;color:#d7c8f5}
+.shortcut:nth-child(5)>span:first-child{background:#242734;border-color:#373d50;color:#d5dbef}
+#library{margin-top:12px}
+#home-dock{background:#111114}
+.fab{border-radius:50%;box-shadow:0 6px 22px #000a,0 0 0 1px #f8dea1 inset}
+.document-bar{min-height:59px;padding:5px 8px;gap:1px;background:#161619}
+.document-name{padding:0 5px}
+.document-name strong{font-size:13px}
+.document-bar .icon-button{color:#e2dfd7}
+.viewer-actions{min-height:49px;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:1px 11px;background:#101013;border-bottom:1px solid var(--line)}
+.viewer-save,#viewer-summary{display:flex;align-items:center;gap:5px}
+#viewer-summary{padding:0 6px;font-size:12px;color:var(--gold)}
+#viewer-summary svg{width:16px;height:16px}
+.viewer-save .save-button{min-height:40px;border-radius:9px;font-size:12px}
+#stage{padding-top:8px;padding-bottom:8px}
+.navigation{background:#141417}
+#dock{display:flex;gap:2px;overflow:auto;scrollbar-width:none;padding:3px 5px calc(4px + env(safe-area-inset-bottom));background:#19191d}
+#dock::-webkit-scrollbar{display:none}
+#dock button{flex:1 0 46px;min-height:49px;color:#e4e0d8;border-radius:8px;font-size:10px}
+#dock button svg{width:19px;height:19px}
+#dock button:first-child{color:var(--gold);background:#322918}
+#dock button:last-child{background:#25252b;color:var(--gold)}
+#tool-grid.tool-gallery{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 7px}
+.tool-gallery .tool{display:grid;justify-items:center;align-content:start;gap:6px;min-height:86px;padding:1px;text-align:center;background:none;border:0;font-size:11px;overflow-wrap:anywhere}
+.tool-gallery .tool span:first-child{display:grid;place-items:center;width:47px;height:43px;border-radius:10px;background:#332919;color:#efce79}
+.tool-gallery .tool:nth-child(4n+2) span:first-child{background:#2c233a;color:#d6baf5}
+.tool-gallery .tool:nth-child(4n+3) span:first-child{background:#202e29;color:#a9dcc5}
+.tool-gallery .tool:nth-child(4n) span:first-child{background:#222c41;color:#afc3f5}
+.tool-gallery .tool svg{width:23px;height:23px}
+@media(max-width:350px){
+  #tool-grid.tool-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .feature-card{padding-left:79px}
+  .feature-art{left:17px}
+}
