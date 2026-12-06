@@ -10,6 +10,12 @@ Abre [APK Android en GitHub Actions](https://github.com/JohanCarrion1/Editor-Doc
 
 Recientes guarda una copia local de los PDF abiertos o creados. Puedes buscar por nombre, marcar favoritos o quitar una copia desde sus opciones. Para conservar una edición como archivo en Android, usa **Guardar**. La biblioteca admite hasta 15 documentos y 64 MB, con un límite de 32 MB por archivo.
 
+## Procesamiento por lotes
+
+Desde **+ → Procesar por lotes**, selecciona varios PDF y combina marca de agua, numeración y giro de páginas. Guarda los resultados juntos en un ZIP. Se procesan localmente hasta 20 archivos y 32 MB por lote. La aplicación indica qué archivos se pudieron procesar y cuáles requieren revisión.
+
+En el visor, **Más** también permite marcar, numerar o recortar el documento abierto. El recorte cambia el área visible. Usa la herramienta de censura para eliminar información de una copia.
+
 ## Herramientas
 
 - Visor con navegación táctil, zoom y búsqueda de texto.

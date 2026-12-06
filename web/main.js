@@ -1,6 +1,7 @@
 import './style.css';
 import { icon } from './icons.js';
 import { documents, rememberDocument, updateDocument } from './library.js';
+import { markPages, processBatch, requireUnsigned } from './page-tools.js';
 import {
   PDFDocument, StandardFonts, degrees, rgb, PDFHexString,
   viewPdf, renderPage, pageText, newPdf, imagePdf, imagePage, qpdf, recognize, dataUrl, editableText, replaceTextSpan
@@ -90,8 +91,14 @@ function fields(title, items, action, { hint, confirm = 'Aplicar' } = {}) {
     if (field.tagName === 'INPUT') field.type = item.type || 'text';
     if (item.min !== undefined) field.min = item.min;
     if (item.max !== undefined) field.max = item.max;
-    field.value = item.value ?? '';
-    field.required = item.required ?? true;
+    if (item.type === 'checkbox') {
+      label.classList.add('check-field');
+      field.checked = item.checked ?? false;
+      field.value = 'yes';
+    } else {
+      field.value = item.value ?? '';
+      field.required = item.required ?? true;
+    }
     label.append(field);
     body.append(label);
   }
@@ -578,10 +585,64 @@ function pageOrder() {
   }, { hint: 'Escribe 3,1-2 para colocar primero la página 3. Omite páginas para extraer solo las que indiques.' });
 }
 
+function cropPage() {
+  fields('Recortar página', [], () => {
+    rectangle('Arrastra para marcar la parte visible', (area, viewport) => edit((doc, page) => {
+      requireUnsigned(doc);
+      const visible = rectToPdf(area, viewport);
+      page.setCropBox(visible.x, visible.y, visible.width, visible.height);
+    }));
+  }, { hint: 'El recorte oculta los bordes. Usa Censurar para eliminar información del archivo.', confirm: 'Marcar área' });
+}
+
+function watermark() {
+  fields('Marca de agua', [
+    { name: 'text', label: 'Texto de la marca' },
+    { name: 'opacity', label: 'Opacidad (%)', type: 'number', min: 5, max: 60, value: 20 },
+  ], ({ text, opacity }) => {
+    if (!text.trim()) throw new Error('Escribe el texto de la marca de agua.');
+    return edit(doc => markPages(doc, { watermark: text.trim(), opacity: Number(opacity) }));
+  }, { hint: 'Se aplica en diagonal a todas las páginas.', confirm: 'Aplicar marca' });
+}
+
+function numberPages() {
+  fields('Numerar páginas', [], () => edit(doc => markPages(doc, { numbering: true })),
+    { hint: 'Añade número y total al pie de cada página.', confirm: 'Numerar documento' });
+}
+
+function batch() {
+  selectFiles('.pdf,application/pdf', true, files => {
+    fields('Procesar por lotes', [
+      { name: 'watermark', label: 'Marca de agua (opcional)', required: false },
+      { name: 'numbering', label: 'Numerar páginas', type: 'checkbox', checked: true },
+      { name: 'rotate', label: 'Girar todas las páginas 90°', type: 'checkbox' },
+    ], async values => {
+      const options = { watermark: values.watermark.trim(), numbering: Boolean(values.numbering), rotate: Boolean(values.rotate) };
+      if (!options.watermark && !options.numbering && !options.rotate) throw new Error('Selecciona al menos una operación.');
+      let result;
+      try {
+        result = await processBatch(files, options, (index, total) => notify('Procesando ' + index + ' de ' + total + ' PDF…', true));
+      } finally {
+        notify('');
+      }
+      const body = node('div');
+      body.append(node('p', 'sheet-note', result.completed + ' de ' + files.length + ' PDF procesados.'));
+      if (result.failures.length) body.append(node('p', 'sheet-note', result.failures.join('\n')));
+      if (result.archive) {
+        body.append(button('Guardar ZIP', 'download',
+          () => send(new Blob([result.archive], { type: 'application/zip' }), 'PDF-procesados.zip'), 'primary sheet-submit'));
+      }
+      dialog('Resultado del lote', body);
+    }, { hint: files.length + ' PDF seleccionados. Los resultados se guardan juntos en un ZIP.', confirm: 'Procesar archivos' });
+  });
+}
+
 function organize() {
   showTools('Organizar páginas', [
     ['Reordenar o extraer', 'pages', pageOrder],
     ['Girar 90°', 'undo', rotate],
+    ['Recortar página', 'crop', cropPage],
+    ['Numerar páginas', 'pages', numberPages],
     ['Añadir página en blanco', 'plus', () => edit(doc => doc.insertPage(state.page + 1, [595, 842]), state.page + 1)],
     ['Eliminar esta página', 'close', () => {
       if (state.pdf.numPages <= 1) return notify('El documento debe conservar al menos una página.');
@@ -897,6 +958,8 @@ function showTools(title, tools, closeOnPick = true, gallery = false) {
 }
 
 const allTools = [
+  ['Procesar por lotes', 'merge', batch], ['Marca de agua', 'stamp', watermark],
+  ['Numerar páginas', 'pages', numberPages], ['Recortar página', 'crop', cropPage],
   ['Exportar PDF', 'download', exportsMenu], ['Editar PDF', 'edit', editing],
   ['Crear PDF', 'plus', createMenu], ['Combinar archivos', 'merge', merge],
   ['Organizar páginas', 'pages', organize], ['Consultar documento', 'search', queryDocument],
@@ -1022,13 +1085,14 @@ async function librarySearch() {
 }
 
 function homeTools() {
-  const availableWithoutPdf = new Set([createMenu, merge, convertImages]);
+  const availableWithoutPdf = new Set([createMenu, merge, convertImages, batch]);
   showTools('Herramientas PDF', allTools.map(([label, glyph, action]) =>
     [label, glyph, availableWithoutPdf.has(action) ? action : () => openPdf(action)]), true, true);
 }
 
 function quickActions() {
   showTools('Acciones rápidas', [
+    ['Procesar por lotes', 'merge', batch],
     ['Abrir PDF', 'folder', () => openPdf()],
     ['Crear PDF', 'plus', createMenu],
     ['Editar PDF', 'edit', () => openPdf(editing)],
