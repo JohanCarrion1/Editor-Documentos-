@@ -12,7 +12,7 @@
       <div class="brand"><span class="brand-mark" data-icon="brand"></span><b>Documentos</b></div>
       <div class="header-controls">
         <button id="library-search" class="icon-button" aria-label="Buscar en la biblioteca" data-icon="search"></button>
-        <button id="open" class="open-button"><span data-icon="folder"></span>Abrir PDF</button>
+        <button id="open" class="open-button"><span data-icon="folder"></span>Abrir archivo</button>
       </div>
     </header>
     <main id="home">
@@ -40,7 +40,7 @@
         </div>
         <section class="shortcuts"><h2>Herramientas rápidas</h2><div id="shortcuts"></div></section>
       </div>
-      <section id="library" aria-label="Documentos guardados en este dispositivo">
+      <section id="library" aria-label="Archivos guardados en este dispositivo">
         <h2 id="library-heading">Biblioteca</h2>
         <div class="library-tabs" role="group" aria-label="Filtrar documentos">
           <button id="recent-tab" aria-pressed="true"><span data-icon="clock"></span>Recientes</button>
@@ -82,6 +82,15 @@
         <button id="save" class="save-button" aria-label="Guardar" data-icon="download"></button>
       </div>
       <nav id="dock" aria-label="Herramientas de edición"></nav>
+    </main>
+    <main id="file-editor" hidden>
+      <div class="document-bar">
+        <button id="file-back" class="icon-button" aria-label="Cerrar documento" data-icon="back"></button>
+        <div class="document-name"><strong id="file-name"></strong><small id="file-format"></small></div>
+        <button id="file-share" class="icon-button" aria-label="Compartir archivo" data-icon="share"></button>
+        <button id="file-save" class="save-button" aria-label="Guardar archivo" data-icon="download"></button>
+      </div>
+      <div id="file-workspace"></div>
     </main>
     <input id="picker" type="file" hidden>
     <dialog id="sheet" aria-labelledby="sheet-title"><form method="dialog" id="sheet-form"></form></dialog>

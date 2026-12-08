@@ -6,9 +6,25 @@ Editor PDF en español para Android. El procesamiento de documentos, el OCR y el
 
 Abre [APK Android en GitHub Actions](https://github.com/JohanCarrion1/Editor-Documentos-/actions/workflows/android.yml), selecciona una ejecución exitosa y descarga **Editor-Documentos-Android** desde **Artifacts**. Extrae el ZIP y abre `Editor-Documentos-Android.apk` en Android 8 o posterior. El artefacto usa firma de depuración. Instalaciones generadas en ejecuciones distintas pueden tener firmas diferentes.
 
+## Abrir y crear archivos
+
+**Abrir archivo** permite elegir un PDF, DOCX, XLSX, PPTX, CSV, TSV, TXT, Markdown, JSON, LOG, JPG, PNG o WebP. **Crear** ofrece PDF, Word, Excel, PowerPoint, TXT, Markdown y CSV, así como convertir imágenes a PDF. El procesamiento y la edición se realizan en el dispositivo.
+
+| Formato | Opciones |
+| --- | --- |
+| PDF | Crear en blanco, con texto o con imágenes, más las herramientas de edición del visor. Puedes insertar páginas de otro PDF y duplicar la página actual desde Organizar. |
+| Word | Editar párrafos existentes, añadir párrafos con título, negrita o cursiva e insertar imágenes. |
+| Excel | Editar celdas y fórmulas, navegar a una celda por referencia y añadir hojas. Excel calcula los resultados al abrir la copia. |
+| PowerPoint | Editar el texto de diapositivas, añadir diapositivas, cuadros de texto e imágenes. |
+| CSV y TSV | Editar celdas y guardar con el delimitador detectado. |
+| TXT, Markdown, JSON y LOG | Editar el contenido como texto. |
+| JPG, PNG y WebP | Ver imágenes y convertirlas a PDF. |
+
+Word y PowerPoint muestran una vista simplificada. Los estilos y elementos existentes se conservan en el archivo editado. Para ver la composición de las páginas o diapositivas, abre la copia guardada en una aplicación de Office. La app admite los formatos de Office modernos sin contraseña. La edición de los formatos binarios antiguos DOC, XLS y PPT, las macros y la edición del diseño visual quedan fuera de esta versión.
+
 ## Biblioteca local
 
-Recientes guarda una copia local de los PDF abiertos o creados. Puedes buscar por nombre, marcar favoritos o quitar una copia desde sus opciones. Para conservar una edición como archivo en Android, usa **Guardar**. La biblioteca admite hasta 15 documentos y 64 MB, con un límite de 32 MB por archivo.
+Recientes guarda una copia local de los archivos abiertos o creados. Puedes buscar por nombre, marcar favoritos o quitar una copia desde sus opciones. Para conservar una edición como archivo en Android, usa **Guardar**. La biblioteca admite hasta 15 documentos y 64 MB, con un límite de 32 MB por archivo.
 
 ## Procesamiento por lotes
 

@@ -28,16 +28,19 @@ export async function documents() {
   return entries.sort((a, b) => b.opened - a.opened);
 }
 
-export async function rememberDocument(bytes, name) {
+export async function rememberDocument(bytes, name, type = 'application/pdf') {
   if (bytes.byteLength > byteLimit / 2) return;
   const digest = await crypto.subtle.digest('SHA-256', bytes);
-  const id = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
+  const hash = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
+  const namedId = hash + ':' + name;
   await transaction('readwrite', store => {
     const request = store.getAll();
     request.onsuccess = () => {
-      const previous = request.result.find(entry => entry.id === id);
+      const previous = request.result.find(entry => entry.id === namedId ||
+        (entry.id === hash && entry.name === name && entry.blob.type === type));
+      const id = previous?.id || namedId;
       const entry = { id, name, opened: Date.now(), starred: previous?.starred || false,
-        blob: new Blob([bytes], { type: 'application/pdf' }) };
+        blob: new Blob([bytes], { type }) };
       const others = request.result.filter(item => item.id !== id)
         .sort((a, b) => Number(b.starred) - Number(a.starred) || b.opened - a.opened);
       let size = entry.blob.size;
