@@ -3,48 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0B0B0D">
+  <meta name="theme-color" content="#08090D">
   <title>Editor de Documentos</title>
 </head>
 <body>
   <div id="app">
     <header class="header">
       <div class="brand"><span class="brand-mark" data-icon="brand"></span><b>Documentos</b></div>
-      <button id="library-search" class="icon-button" aria-label="Buscar en la biblioteca" data-icon="search"></button>
-    </header>
-    <main id="home">
-      <div class="home-heading">
-        <h1>Documentos PDF</h1>
+      <div class="header-controls">
+        <button id="library-search" class="icon-button" aria-label="Buscar en la biblioteca" data-icon="search"></button>
         <button id="open" class="open-button"><span data-icon="folder"></span>Abrir PDF</button>
       </div>
-      <div class="featured" aria-label="Acciones destacadas">
-        <button id="featured-edit" class="feature-card feature-edit">
-          <span class="feature-copy"><strong>Editar texto</strong><span>Toca un fragmento y corrígelo.</span><span class="feature-link">Editar PDF <i data-icon="next"></i></span></span>
-          <span class="feature-art" aria-hidden="true"><i></i><i></i><i data-icon="edit"></i></span>
-        </button>
-        <button id="featured-merge" class="feature-card feature-merge">
-          <span class="feature-copy"><strong>Combinar PDF</strong><span>Reúne varios archivos en uno.</span><span class="feature-link">Combinar <i data-icon="next"></i></span></span>
-          <span class="feature-art" aria-hidden="true"><i></i><i></i><i data-icon="merge"></i></span>
-        </button>
+    </header>
+    <main id="home">
+      <h1 id="home-title">Inicio</h1>
+      <div id="home-widgets">
+        <div class="featured" aria-label="Acciones destacadas">
+          <button id="featured-edit" class="feature-card feature-edit">
+            <span class="feature-copy"><strong>Edita texto</strong><span>Toca y corrige directamente en el PDF.</span>
+              <span class="feature-link"><span data-icon="edit"></span>Abrir editor</span></span>
+            <span class="feature-illustration" aria-hidden="true">
+              <i class="art-orbit"></i><i class="art-back"></i>
+              <i class="art-page"><span></span><span></span><span></span></i>
+              <i class="art-cursor" data-icon="cursor"></i>
+            </span>
+          </button>
+          <button id="featured-batch" class="feature-card feature-batch">
+            <span class="feature-copy"><strong>Procesa en lote</strong><span>Marca, numera o gira varios archivos.</span>
+              <span class="feature-link"><span data-icon="merge"></span>Elegir archivos</span></span>
+            <span class="feature-illustration" aria-hidden="true">
+              <i class="art-orbit"></i><i class="art-back"></i>
+              <i class="art-page"><span></span><span></span><span></span></i>
+              <i class="art-cursor" data-icon="merge"></i>
+            </span>
+          </button>
+        </div>
+        <section class="shortcuts"><h2>Herramientas rápidas</h2><div id="shortcuts"></div></section>
       </div>
-      <section class="shortcuts"><h2>Accesos rápidos</h2><div id="shortcuts"></div></section>
       <section id="library" aria-label="Documentos guardados en este dispositivo">
+        <h2 id="library-heading">Biblioteca</h2>
         <div class="library-tabs" role="group" aria-label="Filtrar documentos">
-          <button id="recent-tab" aria-pressed="true">Recientes</button>
-          <button id="favorite-tab" aria-pressed="false">Favoritos</button>
+          <button id="recent-tab" aria-pressed="true"><span data-icon="clock"></span>Recientes</button>
+          <button id="favorite-tab" aria-pressed="false"><span data-icon="star"></span>Favoritos</button>
         </div>
         <div id="library-list" aria-live="polite"></div>
       </section>
     </main>
-    <div id="home-controls">
-      <button id="quick-add" class="fab" aria-label="Acciones rápidas" data-icon="plus"></button>
-      <nav id="home-dock" aria-label="Navegación principal">
-        <button id="home-tab" aria-current="page"><span data-icon="home"></span>Inicio</button>
-        <button id="create"><span data-icon="plus"></span>Crear</button>
-        <button id="files-tab"><span data-icon="folder"></span>Archivos</button>
-        <button id="tools-tab"><span data-icon="grid"></span>Herramientas</button>
-      </nav>
-    </div>
+    <nav id="home-controls" aria-label="Navegación principal">
+      <button id="home-tab" aria-current="page"><span data-icon="home"></span>Inicio</button>
+      <button id="create"><span data-icon="create"></span>Crear</button>
+      <button id="quick-add" aria-label="Acciones rápidas"><span data-icon="plus"></span></button>
+      <button id="files-tab"><span data-icon="folder"></span>Archivos</button>
+      <button id="tools-tab"><span data-icon="grid"></span>Herramientas</button>
+    </nav>
     <main id="editor" hidden>
       <div class="document-bar">
         <button id="back" class="icon-button" aria-label="Cerrar documento" data-icon="back"></button>
@@ -53,24 +64,22 @@
         <button id="viewer-share" class="icon-button" aria-label="Compartir PDF" data-icon="share"></button>
         <button id="viewer-more" class="icon-button" aria-label="Opciones del documento" data-icon="more"></button>
       </div>
-      <div class="viewer-actions">
-        <button id="viewer-summary"><span data-icon="spark"></span>Resumen local</button>
-        <div class="viewer-save">
-          <button id="undo" class="icon-button" aria-label="Deshacer" data-icon="undo"></button>
-          <button id="save" class="save-button"><span data-icon="download"></span> Guardar</button>
-        </div>
-      </div>
       <div id="stage">
         <div id="paper"><canvas id="page"></canvas><canvas id="overlay" hidden></canvas></div>
       </div>
       <div id="mode-bar" hidden><span id="mode-label"></span><button id="cancel-mode">Cancelar</button></div>
-      <div class="navigation">
-        <button id="previous" class="icon-button" aria-label="Página anterior" data-icon="back"></button>
-        <button id="page-count" aria-label="Ir a página"></button>
-        <button id="next" class="icon-button" aria-label="Página siguiente" data-icon="next"></button>
-        <span class="nav-divider"></span>
-        <button id="zoom-out" class="icon-button" aria-label="Reducir" data-icon="minus"></button>
-        <button id="zoom-in" class="icon-button" aria-label="Ampliar" data-icon="plus"></button>
+      <div class="navigation" aria-label="Controles de página">
+        <button id="undo" class="icon-button" aria-label="Deshacer" data-icon="undo"></button>
+        <div class="page-controls">
+          <button id="previous" class="icon-button" aria-label="Página anterior" data-icon="back"></button>
+          <button id="page-count" aria-label="Ir a página"></button>
+          <button id="next" class="icon-button" aria-label="Página siguiente" data-icon="next"></button>
+        </div>
+        <div class="zoom-controls">
+          <button id="zoom-out" class="icon-button" aria-label="Reducir" data-icon="minus"></button>
+          <button id="zoom-in" class="icon-button" aria-label="Ampliar" data-icon="plus"></button>
+        </div>
+        <button id="save" class="save-button" aria-label="Guardar" data-icon="download"></button>
       </div>
       <nav id="dock" aria-label="Herramientas de edición"></nav>
     </main>

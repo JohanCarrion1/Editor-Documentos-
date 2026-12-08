@@ -1,4 +1,7 @@
 const icons = {
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',
+  create: 'M13 3H5v18h14v-9 M13 3l6 6h-6z M9 14h6m-3-3v6',
+  cursor: 'm5 3 15 9-7 1-3 7z',
   home: 'm3 11 9-8 9 8M5 10v11h5v-6h4v6h5V10',
   star: 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z',
   more: 'M12 5h.01M12 12h.01M12 19h.01',
@@ -27,10 +30,10 @@ const icons = {
 };
 export function icon(name) {
   if (name === 'brand') {
-    return '<svg viewBox="23 23 62 62" aria-hidden="true">' +
-      '<path fill="#f4d887" fill-rule="evenodd" d="M32 27h23l22 18v21L58 82H32V27Zm11 11v33h11l12-10V50L53 38H43Z"/>' +
-      '<path fill="#a2823c" d="M55 27v18h22Z"/>' +
-      '<path fill="#fff2c3" d="M43 38h10l8 7H43Z"/>' +
+    return '<svg viewBox="22 22 64 64" aria-hidden="true">' +
+      '<path fill="#a8c2ff" d="M32 38 54 25l22 13-22 13Z"/>' +
+      '<path fill="#edf3ff" d="M32 38v31l22 13 22-13V53L64 46v16l-10 6-10-6V45Z"/>' +
+      '<path fill="#8aabff" d="M54 51v17l10-6V46Z"/>' +
       '</svg>';
   }
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + icons[name] + '"/></svg>';

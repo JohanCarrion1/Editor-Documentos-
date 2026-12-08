@@ -25,6 +25,17 @@ let renderId = 0;
 let pickAction;
 let swipe;
 let gesture;
+const toolTones = {
+  edit: 'pink', draw: 'pink', comment: 'pink',
+  create: 'lilac', plus: 'lilac', pen: 'lilac', spark: 'lilac',
+  merge: 'orange', highlight: 'orange', stamp: 'orange',
+  pages: 'mint', scan: 'mint', crop: 'mint',
+  download: 'cyan', share: 'cyan', print: 'cyan', image: 'cyan',
+};
+
+function searchKey(value) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+}
 
 function node(tag, className, label) {
   const element = document.createElement(tag);
@@ -36,6 +47,7 @@ function node(tag, className, label) {
 function button(label, glyph, onClick, className = 'tool') {
   const result = node('button', className);
   result.type = 'button';
+  if (glyph) result.dataset.tone = toolTones[glyph] || 'blue';
   if (glyph) {
     const mark = node('span');
     mark.innerHTML = icon(glyph);
@@ -314,8 +326,8 @@ overlay.onpointermove = event => {
   if (state.mode.kind === 'point') return;
   const context = overlay.getContext('2d');
   context.clearRect(0, 0, overlay.width, overlay.height);
-  context.strokeStyle = '#aa7f2a';
-  context.fillStyle = '#efce7966';
+  context.strokeStyle = '#486ae9';
+  context.fillStyle = '#576cf066';
   context.lineWidth = 2;
   context.lineCap = 'round';
   if (state.mode.kind === 'rect') {
@@ -448,7 +460,7 @@ async function editExistingText(forceOcr = false) {
     kind: 'point', label: 'Toca el texto que quieres cambiar',
     paint(context, viewport) {
       const ratio = viewport.width / selection.viewport.width;
-      context.fillStyle = '#efce7938';
+      context.fillStyle = '#607fff38';
       for (const span of selection.spans) {
         context.fillRect(span.x * ratio, span.y * ratio, span.width * ratio, span.height * ratio);
       }
@@ -954,7 +966,28 @@ function showTools(title, tools, closeOnPick = true, gallery = false) {
       return action();
     }));
   }
-  dialog(title, grid);
+  if (!gallery) {
+    dialog(title, grid);
+    return;
+  }
+  const body = node('div');
+  const label = node('label', 'field tool-filter', 'Buscar herramienta');
+  const input = node('input');
+  input.type = 'search';
+  input.placeholder = 'Nombre de la herramienta';
+  label.append(input);
+  const empty = node('p', 'sheet-note', 'No se encontraron herramientas.');
+  empty.hidden = true;
+  empty.setAttribute('role', 'status');
+  input.oninput = () => {
+    const query = searchKey(input.value.trim());
+    for (const item of grid.children) item.hidden = !searchKey(item.textContent).includes(query);
+    empty.hidden = [...grid.children].some(item => !item.hidden);
+  };
+  body.append(label, grid, empty);
+  dialog(title, body);
+  // Keep the keyboard closed when opening the scrollable gallery.
+  form.querySelector('.sheet-head button').focus({ preventScroll: true });
 }
 
 const allTools = [
@@ -994,7 +1027,7 @@ function openPdf(next) {
 
 const shortcuts = [
   ['Editar PDF', 'edit', () => openPdf(editing)],
-  ['Crear PDF', 'plus', createMenu],
+  ['Crear PDF', 'create', createMenu],
   ['Organizar', 'pages', () => openPdf(organize)],
   ['Firmar', 'pen', () => openPdf(signatures)],
   ['Exportar', 'download', () => openPdf(exportsMenu)],
@@ -1006,6 +1039,18 @@ for (const [label, glyph, action] of shortcuts) {
 
 let favoritesOnly = false;
 const sizeFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
+const dateFormat = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
+
+function showHomeView(files) {
+  $('home-title').textContent = files ? 'Archivos' : 'Inicio';
+  $('home-widgets').hidden = files;
+  $('library-heading').hidden = files;
+  for (const [id, selected] of [['home-tab', !files], ['files-tab', files]]) {
+    if (selected) $(id).setAttribute('aria-current', 'page');
+    else $(id).removeAttribute('aria-current');
+  }
+  $('home').scrollTo({ top: 0 });
+}
 
 function fileMenu(entry) {
   showTools(entry.name, [
@@ -1032,7 +1077,7 @@ function libraryRows(target, entries) {
     const copy = node('span', 'file-copy');
     const size = entry.blob.size / 1024;
     copy.append(node('strong', '', entry.name), node('small', '',
-      (entry.starred ? 'Favorito · ' : '') + 'PDF · ' +
+      (entry.starred ? 'Favorito · ' : '') + 'PDF · ' + dateFormat.format(entry.opened) + ' · ' +
       (size >= 1024 ? sizeFormat.format(size / 1024) + ' MB' : sizeFormat.format(size) + ' KB')));
     file.append(copy);
     const more = button('', 'more', () => fileMenu(entry), 'icon-button');
@@ -1072,8 +1117,8 @@ async function librarySearch() {
   label.append(input);
   const results = node('div', 'search-results');
   function update() {
-    const query = input.value.trim().toLocaleLowerCase();
-    const matches = entries.filter(entry => entry.name.toLocaleLowerCase().includes(query));
+    const query = searchKey(input.value.trim());
+    const matches = entries.filter(entry => searchKey(entry.name).includes(query));
     libraryRows(results, matches);
     if (!matches.length) results.append(node('p', 'sheet-note', 'No hay coincidencias.'));
   }
@@ -1124,14 +1169,14 @@ const actions = {
   open: () => openPdf(),
   'library-search': librarySearch,
   'quick-add': quickActions,
-  'home-tab': () => $('home').scrollTo({ top: 0, behavior: 'smooth' }),
-  'files-tab': () => $('library').scrollIntoView({ behavior: 'smooth', block: 'start' }),
+  'home-tab': () => showHomeView(false),
+  'files-tab': () => showHomeView(true),
   'tools-tab': homeTools,
   'featured-edit': () => openPdf(editing),
-  'featured-merge': merge,
+  'featured-batch': batch,
   'viewer-share': () => send(pdfBlob(), state.name, 'share'),
-  'viewer-summary': summary,
   'viewer-more': () => showTools('Opciones del documento', [
+    ['Resumen local', 'spark', summary],
     ['Organizar páginas', 'pages', organize],
     ['Exportar PDF', 'download', exportsMenu],
     ['Más herramientas', 'grid', () => showTools('Más herramientas', allTools, true, true)],
