@@ -33,6 +33,52 @@ function selector(label, values, change) {
   return box;
 }
 
+function inlineEdit(target, label, value, update, restore, multiline = false) {
+  const input = node('textarea', 'file-inline');
+  input.rows = 1;
+  let touched = false;
+  input.value = value;
+  input.setAttribute('aria-label', label);
+  input.setAttribute('enterkeyhint', 'done');
+  input.spellcheck = multiline;
+  const resize = () => {
+    if (!multiline) return;
+    input.style.height = 'auto';
+    input.style.height = Math.max(44, input.scrollHeight) + 'px';
+  };
+  function apply() {
+    if (multiline && /[\r\n]/.test(input.value)) input.value = input.value.replace(/\r?\n/g, ' ');
+    try {
+      update(input.value);
+      input.setCustomValidity('');
+    } catch (error) {
+      input.setCustomValidity(error.message);
+      input.reportValidity();
+    }
+    resize();
+  }
+  input.oninput = event => {
+    touched = true;
+    if (!event.isComposing) apply();
+  };
+  input.oncompositionend = () => { touched = true; apply(); };
+  input.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing && (multiline || !event.shiftKey)) {
+      event.preventDefault();
+      input.blur();
+    }
+  };
+  input.onblur = () => {
+    if (touched) apply();
+    if (input.isConnected) input.replaceWith(restore());
+  };
+  target.replaceWith(input);
+  resize();
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(value.length, value.length);
+  input.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
 async function imageForOffice(file) {
   const bitmap = await createImageBitmap(file);
   const canvas = node('canvas');
@@ -46,11 +92,11 @@ async function imageForOffice(file) {
   return { width: canvas.width, height: canvas.height, bytes: new Uint8Array(await png.arrayBuffer()) };
 }
 
-export function mountFileEditor(root, { bytes, file, format, fields, run, convert, selectImages }) {
+export function mountFileEditor(root, { bytes, file, format, fields, run, convert, selectImages, onChange }) {
   const model = readFileContent(bytes, format);
   let dirty = false;
   let url;
-  const changed = () => { dirty = true; };
+  const changed = () => { dirty = true; onChange(); };
   root.replaceChildren();
   root.dataset.kind = model.kind;
 
@@ -65,23 +111,22 @@ export function mountFileEditor(root, { bytes, file, format, fields, run, conver
         list.append(row);
         return;
       }
-      const button = node('button', block.heading ? 'office-block office-heading' : 'office-block');
-      button.type = 'button';
-      button.setAttribute('aria-label', 'Editar ' + title.toLocaleLowerCase());
-      const content = node('span', '', block.text || 'Párrafo vacío');
-      const mark = node('span', 'office-edit-icon');
-      mark.innerHTML = icon('edit');
-      button.append(content, mark);
-      button.onclick = () => run(() => fields('Editar ' + title.toLocaleLowerCase(), [
-        { name: 'text', label: 'Texto', type: 'textarea', value: block.text, required: false },
-      ], ({ text }) => {
-        if (/[\r\n]/.test(text)) throw new Error('Edita un párrafo por vez.');
-        if (text === block.text) return;
-        block.update(text);
-        content.textContent = block.text || 'Párrafo vacío';
-        changed();
-      }, { confirm: 'Aplicar cambio' }));
-      list.append(button);
+      function paragraphButton() {
+        const button = node('button', block.heading ? 'office-block office-heading' : 'office-block');
+        button.type = 'button';
+        button.setAttribute('aria-label', 'Editar ' + title.toLocaleLowerCase());
+        const content = node('span', '', block.text || 'Párrafo vacío');
+        const mark = node('span', 'office-edit-icon');
+        mark.innerHTML = icon('edit');
+        button.append(content, mark);
+        button.onclick = () => inlineEdit(button, title, block.text, value => {
+          if (block.text === value) return;
+          block.update(value);
+          changed();
+        }, paragraphButton, true);
+        return button;
+      }
+      list.append(paragraphButton());
     });
     return list;
   }
@@ -276,28 +321,21 @@ export function mountFileEditor(root, { bytes, file, format, fields, run, conver
         rowLabel.scope = 'row';
         line.append(rowLabel);
         for (let column = columnStart; column < lastColumn; column++) {
-          const cell = sheet.get(row, column);
           const address = columnName(column) + (row + 1);
           const td = node('td');
-          const edit = node('button', 'grid-cell', cell.display ?? cell.value);
-          edit.type = 'button';
-          edit.disabled = Boolean(cell.locked);
-          edit.dataset.address = address;
-          edit.setAttribute('aria-label', 'Celda ' + address + (cell.value ? ', ' + cell.value : ''));
-          edit.onclick = () => run(() => fields('Celda ' + address, [
-            { name: 'value', label: 'Valor', type: 'textarea', value: cell.value, required: false },
-          ], ({ value }) => {
-            if (!sheet.update(row, column, value)) return;
-            changed();
-            const left = scroll.scrollLeft;
-            const top = scroll.scrollTop;
-            render();
-            scroll.scrollTo(left, top);
-          }, {
-            hint: format.key === 'xlsx' ? 'Usa un punto para decimales y = para fórmulas. Excel recalcula los resultados al abrir el archivo.' : undefined,
-            confirm: 'Aplicar cambio',
-          }));
-          td.append(edit);
+          function cellButton() {
+            const current = sheet.get(row, column);
+            const edit = node('button', 'grid-cell', current.display ?? current.value);
+            edit.type = 'button';
+            edit.disabled = Boolean(current.locked);
+            edit.dataset.address = address;
+            edit.setAttribute('aria-label', 'Celda ' + address + (current.value ? ', ' + current.value : ''));
+            edit.onclick = () => inlineEdit(edit, 'Editar celda ' + address, current.value, value => {
+              if (sheet.update(row, column, value)) changed();
+            }, cellButton);
+            return edit;
+          }
+          td.append(cellButton());
           line.append(td);
         }
         body.append(line);

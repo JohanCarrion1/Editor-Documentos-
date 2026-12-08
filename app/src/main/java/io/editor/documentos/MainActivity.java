@@ -79,6 +79,11 @@ public final class MainActivity extends Activity {
         view.loadUrl("https://appassets.androidplatform.net/assets/index.html");
     }
 
+    @Override protected void onPause() {
+        if (view != null) view.evaluateJavascript("window.flushEditorDraft?.()", null);
+        super.onPause();
+    }
+
     @Override protected void onSaveInstanceState(Bundle state) {
         if (pending != null) state.putString("export", pending.getAbsolutePath());
         super.onSaveInstanceState(state);

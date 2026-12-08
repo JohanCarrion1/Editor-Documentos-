@@ -53,3 +53,10 @@
 }
 .image-scroll { display: grid; place-items: center; }
 .image-preview { max-width: 100%; max-height: 100%; object-fit: contain; }
+.file-inline {
+  display: block; width: 100%; min-height: 44px; border: 1px solid #829af4;
+  border-radius: 7px; padding: 8px 9px; background: #202946; color: var(--text); font: inherit;
+}
+textarea.file-inline { resize: none; line-height: 1.5; font-size: 15px; }
+td .file-inline { width: 108px; height: 44px; border-radius: 0; font-size: 14px; }
+td textarea.file-inline { overflow: hidden; padding-block: 10px; }

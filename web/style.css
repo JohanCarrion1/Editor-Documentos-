@@ -222,3 +222,16 @@ dialog::backdrop { background: #01030bb4; }
   .navigation .icon-button { min-width: 39px; }
   #page-count { min-width: 41px; }
 }
+.document-name .save-status { color: #b3c4ee; font-size: 10px; }
+.pdf-inline {
+  position: absolute; z-index: 2; min-height: 25px; padding: 3px 5px;
+  border: 1px solid #3559d4; border-radius: 4px; background: #ffffff; color: #111625;
+  box-shadow: 0 0 0 1px #3559d43b; font-family: system-ui, sans-serif;
+}
+#inline-bar {
+  display: flex; align-items: center; gap: 5px; padding: 2px 8px;
+  background: #222d4b; color: var(--text); font-size: 12px;
+}
+#inline-bar span { flex: 1; }
+#inline-bar button { min-height: 41px; padding: 0 9px; }
+#inline-done { background: var(--action); color: #fff; }

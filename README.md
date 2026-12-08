@@ -4,7 +4,7 @@ Editor PDF en español para Android. El procesamiento de documentos, el OCR y el
 
 ## Instalar
 
-Abre [APK Android en GitHub Actions](https://github.com/JohanCarrion1/Editor-Documentos-/actions/workflows/android.yml), selecciona una ejecución exitosa y descarga **Editor-Documentos-Android** desde **Artifacts**. Extrae el ZIP y abre `Editor-Documentos-Android.apk` en Android 8 o posterior. El artefacto usa firma de depuración. Instalaciones generadas en ejecuciones distintas pueden tener firmas diferentes.
+Abre [APK Android en GitHub Actions](https://github.com/JohanCarrion1/Editor-Documentos-/actions/workflows/android.yml), selecciona una ejecución exitosa y descarga **Editor-Documentos-Android** desde **Artifacts**. Extrae el ZIP y abre `Editor-Documentos-Android.apk` en Android 8 o posterior. Los artefactos instalables desde la versión 1.7.0 usan el certificado fijo del proyecto. Las compilaciones de depuración anteriores requieren una última reinstalación. Guarda fuera de la app los documentos que quieras conservar antes de desinstalarlas.
 
 ## Abrir y crear archivos
 
@@ -21,6 +21,12 @@ Abre [APK Android en GitHub Actions](https://github.com/JohanCarrion1/Editor-Doc
 | JPG, PNG y WebP | Ver imágenes y convertirlas a PDF. |
 
 Word y PowerPoint muestran una vista simplificada. Los estilos y elementos existentes se conservan en el archivo editado. Para ver la composición de las páginas o diapositivas, abre la copia guardada en una aplicación de Office. La app admite los formatos de Office modernos sin contraseña. La edición de los formatos binarios antiguos DOC, XLS y PPT, las macros y la edición del diseño visual quedan fuera de esta versión.
+
+## Edición directa y autoguardado
+
+En PDF, elige **Editar texto existente** y toca un fragmento resaltado para escribir sobre la página. Pulsa **Listo** para aplicar el texto al PDF. Mientras escribes, el campo queda registrado como borrador y se recupera al reabrir el documento desde la biblioteca. Edita párrafos de Word, bloques de PowerPoint y celdas de Excel o CSV en la pantalla del archivo.
+
+Los cambios se guardan en la biblioteca del dispositivo. El original del selector de archivos se conserva y **Guardar** exporta una copia. Desde el visor o el editor de archivos puedes crear un punto de restauración. El menú del archivo en la biblioteca permite volver al original o al punto guardado. Los PDF desbloqueados con contraseña se editan en memoria y requieren exportar una copia manualmente. La aplicación indica si un borrador supera el espacio local disponible.
 
 ## Biblioteca local
 
@@ -57,3 +63,9 @@ gradle :app:assembleDebug :app:lintDebug
 ```
 
 `npm run dev` abre la interfaz en el navegador. La instalación Android habilita el selector nativo para guardar, la hoja de compartir de Android y el servicio de impresión.
+
+## Firma de actualizaciones Android
+
+El flujo de GitHub Actions firma con el mismo certificado cuando están configurados `ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD` en los secretos del repositorio. El archivo PKCS#12 debe contener el alias `editor`. Protege el almacén y su contraseña fuera del código. El certificado público esperado está en `scripts/android-cert.sha256`.
+
+Si no hay secretos, el flujo genera un APK interno sin firma. El mantenedor que custodia la clave puede firmarlo con `scripts/stage-signed-apk.sh`. El script prepara el binario firmado en un lanzamiento borrador y crea la etiqueta `apk-<versión>` para publicarlo como artefacto de Actions. Actions comprueba el certificado antes de publicar el APK instalable.

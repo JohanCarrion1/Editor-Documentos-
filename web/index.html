@@ -59,13 +59,18 @@
     <main id="editor" hidden>
       <div class="document-bar">
         <button id="back" class="icon-button" aria-label="Cerrar documento" data-icon="back"></button>
-        <div class="document-name"><strong id="filename"></strong><small id="doc-info"></small></div>
+        <div class="document-name"><strong id="filename"></strong><small id="doc-info"></small><small id="doc-save-status" class="save-status" aria-live="polite"></small></div>
         <button id="find" class="icon-button" aria-label="Buscar texto" data-icon="search"></button>
         <button id="viewer-share" class="icon-button" aria-label="Compartir PDF" data-icon="share"></button>
         <button id="viewer-more" class="icon-button" aria-label="Opciones del documento" data-icon="more"></button>
       </div>
       <div id="stage">
         <div id="paper"><canvas id="page"></canvas><canvas id="overlay" hidden></canvas></div>
+      </div>
+      <div id="inline-bar" hidden>
+        <span>Edición en la página</span>
+        <button id="inline-cancel">Cancelar</button>
+        <button id="inline-done">Listo</button>
       </div>
       <div id="mode-bar" hidden><span id="mode-label"></span><button id="cancel-mode">Cancelar</button></div>
       <div class="navigation" aria-label="Controles de página">
@@ -86,7 +91,8 @@
     <main id="file-editor" hidden>
       <div class="document-bar">
         <button id="file-back" class="icon-button" aria-label="Cerrar documento" data-icon="back"></button>
-        <div class="document-name"><strong id="file-name"></strong><small id="file-format"></small></div>
+        <div class="document-name"><strong id="file-name"></strong><small id="file-format"></small><small id="file-save-status" class="save-status" aria-live="polite"></small></div>
+        <button id="file-checkpoint" class="icon-button" aria-label="Crear punto de restauración" data-icon="clock"></button>
         <button id="file-share" class="icon-button" aria-label="Compartir archivo" data-icon="share"></button>
         <button id="file-save" class="save-button" aria-label="Guardar archivo" data-icon="download"></button>
       </div>

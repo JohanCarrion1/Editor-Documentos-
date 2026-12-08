@@ -2,6 +2,7 @@ import './style.css';
 import { icon } from './icons.js';
 import { fileFormat } from './formats.js';
 import { documents, rememberDocument, updateDocument } from './library.js';
+import { draftSession, restoreVersion } from './drafts.js';
 import { markPages, processBatch, requireUnsigned } from './page-tools.js';
 import {
   PDFDocument, StandardFonts, degrees, rgb, PDFHexString,
@@ -27,6 +28,8 @@ let pickAction;
 let swipe;
 let gesture;
 let otherFile;
+let pdfDraft;
+let pdfInline;
 const toolTones = {
   edit: 'pink', draw: 'pink', comment: 'pink',
   create: 'lilac', plus: 'lilac', pen: 'lilac', spark: 'lilac',
@@ -67,11 +70,12 @@ function notify(message, persistent = false) {
   if (message && !persistent) noticeTimer = setTimeout(() => { $('status').hidden = true; }, 4200);
 }
 
-async function run(action) {
+async function run(action, finish = true) {
   if (state.busy) return;
   state.busy = true;
   $('app').setAttribute('aria-busy', 'true');
   try {
+    if (finish && pdfInline) await finishPdfText();
     await action();
   } catch (error) {
     console.error(error);
@@ -185,16 +189,20 @@ function showHome(show) {
   by('.header').hidden = !show;
 }
 
-async function openAny(file) {
+async function openAny(file, entry) {
   const format = fileFormat(file.name, file.type);
   if (!format) {
     throw new Error('Formato no compatible. Abre un PDF, DOCX, XLSX, PPTX, TXT, Markdown, JSON, CSV, TSV, JPG, PNG o WebP.');
   }
-  if (format.key === 'pdf') return openFile(file);
+  if (format.key === 'pdf') return openFile(file, undefined, entry);
   if (file.size > 32 * 1024 * 1024) throw new Error('Para este formato, selecciona un archivo de hasta 32 MB.');
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const original = new Uint8Array(await file.arrayBuffer());
+  const saved = entry || await rememberSafely(original, file.name, format.type);
+  const bytes = saved?.draft ? new Uint8Array(await saved.draft.arrayBuffer()) : original;
   const { mountFileEditor } = await import('./file-editor.js');
+  const draft = draftSession(saved, message => { $('file-save-status').textContent = message; });
   const view = mountFileEditor($('file-workspace'), { bytes, file, format, fields, run,
+    onChange: () => draft.schedule(view.write),
     selectImages: action => selectFiles('image/png,image/jpeg,image/webp', false, ([image]) => action(image)),
     convert: async image => {
       const pdf = await imagePdf([image]);
@@ -202,12 +210,15 @@ async function openAny(file) {
       await loadFresh(pdf, image.name.replace(/\.[^.]+$/, '') + '.pdf');
     },
   });
-  otherFile = { view, file, format };
+  otherFile = { view, file, format, draft };
   $('file-name').textContent = file.name;
   $('file-format').textContent = format.label;
   showHome(false);
   $('file-editor').hidden = false;
-  try { await rememberDocument(bytes, file.name, format.type); } catch (error) { console.warn(error); }
+}
+
+async function rememberSafely(bytes, name, type) {
+  try { return await rememberDocument(bytes, name, type); } catch (error) { console.warn(error); return null; }
 }
 
 function dismissOther() {
@@ -217,20 +228,22 @@ function dismissOther() {
   showHome(true);
 }
 
-function closeOther() {
+async function closeOther() {
   const close = async () => {
     dismissOther();
     await renderLibrary();
   };
-  if (!otherFile.view.dirty) return close();
+  const saved = await otherFile.draft.flush();
+  if (!otherFile.view.dirty || saved) return close();
   fields('Cerrar el documento', [], close, {
-    hint: 'Si todavía no guardaste una copia, los cambios de esta sesión se perderán.',
+    hint: 'El último cambio no quedó guardado localmente. Puedes volver al documento y exportar una copia.',
     confirm: 'Cerrar documento',
   });
 }
 
-function sendOther(action) {
-  const { view, file, format } = otherFile;
+async function sendOther(action) {
+  const { view, file, format, draft } = otherFile;
+  await draft.flush();
   return send(new Blob([view.write()], { type: format.type }), file.name, action);
 }
 
@@ -253,23 +266,25 @@ async function loadDocument(bytes, name, { remember = false, page = 0 } = {}) {
   showHome(false);
   $('editor').hidden = false;
   $('filename').textContent = name;
+  const saving = remember ? pdfDraft?.save(bytes, state.page) : null;
   await refresh();
+  await saving;
   if (previous) {
     try { await previous.destroy(); } catch (error) { console.warn(error); }
   }
 }
 
-async function openFile(file, next) {
+async function openFile(file, next, entry) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   try {
-    await loadFresh(bytes, file.name);
+    await loadFresh(bytes, file.name, bytes, entry);
     await next?.();
   } catch (error) {
     if (error.name !== 'PasswordException') throw error;
     fields('Abrir PDF protegido', [{ name: 'password', label: 'Contraseña', type: 'password' }], async ({ password }) => {
       try {
         const decrypted = await qpdf(bytes, ['--password=' + password, '--decrypt', '/entrada.pdf', '/salida.pdf']);
-        await loadFresh(decrypted, file.name, bytes);
+        await loadFresh(decrypted, file.name, bytes, entry);
       } catch {
         notify('La contraseña es incorrecta o el PDF no se puede abrir.');
         return;
@@ -279,12 +294,31 @@ async function openFile(file, next) {
   }
 }
 
-async function loadFresh(bytes, name, original = bytes) {
-  await loadDocument(bytes, name);
-  state.history = [];
+async function loadFresh(bytes, name, original = bytes, entry) {
+  const protectedPdf = bytes !== original;
+  const existing = !protectedPdf && entry;
+  const source = existing?.draft ? new Uint8Array(await existing.draft.arrayBuffer()) : bytes;
   state.zoom = 1;
-  await refresh();
-  try { await rememberDocument(original, name); } catch (error) { console.warn(error); }
+  await loadDocument(source, name, { page: existing?.pending?.page ?? existing?.page ?? 0 });
+  state.history = [];
+  const saved = entry || await rememberSafely(original, name, mimePdf);
+  pdfDraft = protectedPdf ? null : draftSession(saved, message => { $('doc-save-status').textContent = message; });
+  if (protectedPdf) {
+    $('doc-save-status').textContent = 'PDF protegido · sin autoguardado';
+    return;
+  }
+  if (saved?.draft && !existing) {
+    const draft = new Uint8Array(await saved.draft.arrayBuffer());
+    await loadDocument(draft, name, { page: saved.pending?.page ?? saved.page ?? 0 });
+  }
+  if (saved?.pending) {
+    const pending = saved.pending;
+    const page = await state.pdf.getPage(state.page + 1);
+    const selection = { viewport: page.getViewport({ scale: 1 }), spans: pending.spans };
+    const span = selection.spans[pending.index];
+    if (span) startPdfText(selection, span, pending.text, false);
+  }
+  updateControls();
 }
 
 async function edit(handler, page = state.page) {
@@ -298,6 +332,7 @@ async function undo() {
   if (!previous) return;
   try {
     await loadDocument(previous.bytes, state.name, { page: previous.page });
+    await pdfDraft?.save(previous.bytes, previous.page);
   } catch (error) {
     state.history.push(previous);
     throw error;
@@ -333,6 +368,7 @@ function refresh() {
     overlay.width = Math.round(width);
     overlay.height = Math.round(state.viewport.height);
     state.mode?.paint?.(overlay.getContext('2d'), state.viewport);
+    positionPdfText();
   });
   return renderQueue;
 }
@@ -543,19 +579,80 @@ async function editExistingText(forceOcr = false) {
         notify('Toca uno de los fragmentos resaltados.');
         return;
       }
-      const selected = closest.span;
-      fields('Editar texto existente', [{ name: 'text', label: 'Texto', value: selected.text, required: false }],
-        async ({ text }) => {
-          if (text === selected.text) return setMode(mode);
-          const page = state.page;
-          const updated = await replaceTextSpan(state.bytes, state.pdf, page, selection, selected, text.trim());
-          await loadDocument(updated, state.name, { page, remember: true });
-          notify('Texto actualizado');
-        }, { hint: selection.ocr ? 'Revisa el texto reconocido del escaneo antes de aplicar.' :
-          'El texto se ajusta al espacio disponible. La página conserva su apariencia como imagen con texto buscable.', confirm: 'Aplicar cambio' });
+      startPdfText(selection, closest.span);
     },
   };
   setMode(mode);
+}
+
+function startPdfText(selection, span, value = span.text, focus = true) {
+  const input = node('input', 'pdf-inline');
+  input.type = 'text';
+  input.value = value;
+  input.setAttribute('aria-label', 'Texto en la página');
+  input.setAttribute('enterkeyhint', 'done');
+  pdfInline = { input, selection, span };
+  $('paper').append(input);
+  $('inline-bar').hidden = false;
+  positionPdfText();
+  const journal = () => pdfDraft?.journal(input.value === span.text ? null : {
+    text: input.value, page: state.page, index: selection.spans.indexOf(span), spans: selection.spans,
+  });
+  input.oninput = event => { if (!event.isComposing) journal(); };
+  input.oncompositionend = journal;
+  input.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      run(() => {});
+    }
+    if (event.key === 'Escape') run(cancelPdfText, false);
+  };
+  if (focus) {
+    input.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(value.length, value.length);
+  }
+}
+
+function positionPdfText() {
+  if (!pdfInline || !state.viewport) return;
+  const { input, selection, span } = pdfInline;
+  const ratio = state.viewport.width / selection.viewport.width;
+  const left = Math.max(0, span.x * ratio);
+  input.style.left = left + 'px';
+  input.style.top = Math.max(0, span.y * ratio - 4) + 'px';
+  input.style.width = Math.min(state.viewport.width - left, Math.max(65, span.width * ratio + 14)) + 'px';
+  input.style.fontSize = Math.max(13, span.height * ratio) + 'px';
+}
+
+function clearPdfText() {
+  pdfInline?.input.remove();
+  pdfInline = null;
+  $('inline-bar').hidden = true;
+}
+
+async function cancelPdfText() {
+  clearPdfText();
+  await pdfDraft?.journal(null);
+}
+
+async function finishPdfText() {
+  const { input, selection, span } = pdfInline;
+  const text = input.value;
+  if (text === span.text) return cancelPdfText();
+  const page = state.page;
+  const left = stage.scrollLeft;
+  const top = stage.scrollTop;
+  input.readOnly = true;
+  try {
+    const updated = await replaceTextSpan(state.bytes, state.pdf, page, selection, span, text.trim());
+    await loadDocument(updated, state.name, { page, remember: true });
+    clearPdfText();
+    stage.scrollTo(left, top);
+  } catch (error) {
+    input.readOnly = false;
+    throw error;
+  }
 }
 
 function replaceRegion() {
@@ -1156,18 +1253,38 @@ function showHomeView(files) {
   $('home').scrollTo({ top: 0 });
 }
 
+function openEntry(entry) {
+  return openAny(new File([entry.blob], entry.name, { type: entry.blob.type }), entry);
+}
+
 function fileMenu(entry) {
+  const versions = [];
+  if (entry.draft || entry.pending) versions.push(['Recuperar original', 'undo', () => confirmVersion(entry, 'original')]);
+  if (entry.checkpoint) versions.push(['Restaurar versión guardada', 'clock', () => confirmVersion(entry, 'checkpoint')]);
   showTools(entry.name, [
-    ['Abrir archivo', 'folder', () => openAny(new File([entry.blob], entry.name, { type: entry.blob.type }))],
+    ['Abrir archivo', 'folder', () => openEntry(entry)],
+    ...versions,
     [entry.starred ? 'Quitar de favoritos' : 'Marcar como favorito', 'star', async () => {
       await updateDocument({ ...entry, starred: !entry.starred });
       await renderLibrary();
     }],
-    ['Quitar de la biblioteca', 'close', async () => {
+    ['Quitar de la biblioteca', 'close', () => fields('Quitar de la biblioteca', [], async () => {
       await updateDocument(entry, true);
       await renderLibrary();
-    }],
+    }, { hint: 'Se quitarán la copia local y su historial. Los archivos exportados seguirán en sus carpetas.', confirm: 'Quitar copia local' })],
   ]);
+}
+
+function confirmVersion(entry, source) {
+  fields('Restaurar documento', [], async () => {
+    const restored = await restoreVersion(entry.id, source);
+    await openEntry(restored);
+  }, { hint: 'El borrador actual se guarda como punto de restauración.', confirm: 'Restaurar' });
+}
+
+async function saveCheckpoint(draft) {
+  if (!draft || !(await draft.checkpoint())) throw new Error('El punto de restauración no se pudo guardar.');
+  notify('Punto de restauración guardado en la biblioteca');
 }
 
 function libraryRows(target, entries) {
@@ -1176,12 +1293,12 @@ function libraryRows(target, entries) {
     const row = node('div', 'file-row');
     const file = button('', 'file', () => {
       if (sheet.open) sheet.close();
-      return openAny(new File([entry.blob], entry.name, { type: entry.blob.type }));
+      return openEntry(entry);
     }, 'file-open');
     const copy = node('span', 'file-copy');
     const size = entry.blob.size / 1024;
     copy.append(node('strong', '', entry.name), node('small', '',
-      (entry.starred ? 'Favorito · ' : '') + (fileFormat(entry.name, entry.blob.type)?.label || 'Archivo') + ' · ' + dateFormat.format(entry.opened) + ' · ' +
+      (entry.draft || entry.pending ? 'Borrador · ' : '') + (entry.starred ? 'Favorito · ' : '') + (fileFormat(entry.name, entry.blob.type)?.label || 'Archivo') + ' · ' + dateFormat.format(entry.opened) + ' · ' +
       (size >= 1024 ? sizeFormat.format(size / 1024) + ' MB' : sizeFormat.format(size) + ' KB')));
     file.append(copy);
     const more = button('', 'more', () => fileMenu(entry), 'icon-button');
@@ -1254,6 +1371,7 @@ for (const element of document.querySelectorAll('[data-icon]')) element.innerHTM
 
 async function closeDocument() {
   const pdf = state.pdf;
+  pdfDraft = null;
   state.pdf = null;
   state.bytes = null;
   state.history = [];
@@ -1266,11 +1384,22 @@ async function closeDocument() {
   await pdf.destroy();
 }
 
+async function closePdf() {
+  const saved = await pdfDraft?.flush();
+  if (!state.history.length || saved) return closeDocument();
+  fields('Cerrar el documento', [], closeDocument, {
+    hint: 'El último cambio no quedó guardado localmente. Puedes volver al documento y exportar una copia.',
+    confirm: 'Cerrar documento',
+  });
+}
+
 const actions = {
   open: pickAny,
   'file-back': closeOther,
   'file-save': () => sendOther('save'),
   'file-share': () => sendOther('share'),
+  'file-checkpoint': () => saveCheckpoint(otherFile.draft),
+  'inline-done': () => {},
   'library-search': librarySearch,
   'quick-add': quickActions,
   'home-tab': () => showHomeView(false),
@@ -1281,6 +1410,7 @@ const actions = {
   'viewer-share': () => send(pdfBlob(), state.name, 'share'),
   'viewer-more': () => showTools('Opciones del documento', [
     ['Resumen local', 'spark', summary],
+    ['Crear punto de restauración', 'clock', () => saveCheckpoint(pdfDraft)],
     ['Organizar páginas', 'pages', organize],
     ['Exportar PDF', 'download', exportsMenu],
     ['Más herramientas', 'grid', () => showTools('Más herramientas', allTools, true, true)],
@@ -1288,10 +1418,7 @@ const actions = {
   'recent-tab': () => { favoritesOnly = false; return renderLibrary(); },
   'favorite-tab': () => { favoritesOnly = true; return renderLibrary(); },
   create: createAny, save: () => send(pdfBlob(), state.name), undo, find,
-  back: () => state.history.length ? fields('Cerrar el documento', [], closeDocument, {
-    hint: 'Si todavía no guardaste una copia, los cambios de esta sesión se perderán.',
-    confirm: 'Cerrar documento',
-  }) : closeDocument(),
+  back: closePdf,
   previous: () => go(state.page - 1), next: () => go(state.page + 1),
   'page-count': () => fields('Ir a página', [
     { name: 'page', label: 'Número de página', type: 'number', value: state.page + 1, min: 1, max: state.pdf.numPages },
@@ -1303,6 +1430,18 @@ const actions = {
 
 for (const [id, action] of Object.entries(actions)) $(id).onclick = () => run(action);
 
+$('inline-cancel').onclick = () => run(cancelPdfText, false);
+window.flushEditorDraft = () => {
+  otherFile?.draft.flush();
+  pdfDraft?.flush();
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) window.flushEditorDraft();
+});
+$('paper').addEventListener('click', event => {
+  if (pdfInline && event.target !== pdfInline.input) run(() => {});
+});
+
 renderLibrary();
 
 let stageWidth = 0;
@@ -1313,7 +1452,7 @@ new ResizeObserver(() => {
   if (state.pdf && width && !state.busy) run(refresh);
 }).observe(stage);
 stage.addEventListener('touchstart', event => {
-  if (!state.mode && state.zoom === 1 && event.touches.length === 1) {
+  if (!state.mode && !pdfInline && state.zoom === 1 && event.touches.length === 1) {
     const touch = event.touches[0];
     swipe = [touch.clientX, touch.clientY];
   }
