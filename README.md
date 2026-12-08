@@ -68,4 +68,4 @@ gradle :app:assembleDebug :app:lintDebug
 
 El flujo de GitHub Actions firma con el mismo certificado cuando están configurados `ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD` en los secretos del repositorio. El archivo PKCS#12 debe contener el alias `editor`. Protege el almacén y su contraseña fuera del código. El certificado público esperado está en `scripts/android-cert.sha256`.
 
-Si no hay secretos, el flujo genera un APK interno sin firma. El mantenedor que custodia la clave puede firmarlo con `scripts/stage-signed-apk.sh`. El script prepara el binario firmado en un lanzamiento borrador y crea la etiqueta `apk-<versión>` para publicarlo como artefacto de Actions. Actions comprueba el certificado antes de publicar el APK instalable.
+Si no hay secretos, el flujo genera un APK interno sin firma. El mantenedor que custodia la clave puede firmarlo con `scripts/stage-signed-apk.sh`. El script prepara solo el binario firmado en un commit auxiliar fuera de la rama principal y crea la etiqueta `apk-<versión>` para publicarlo como artefacto de Actions. Actions comprueba el certificado antes de publicar el APK instalable.

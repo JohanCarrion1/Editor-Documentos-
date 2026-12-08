@@ -14,13 +14,19 @@ key=$5
 password_file=$6
 tag="apk-$version"
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+cleanup() {
+  if [[ -d "$tmp/source" ]]; then git worktree remove --force "$tmp/source"; fi
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
 signed="$tmp/Editor-Documentos-Android.apk"
 
 "$signer" sign --ks "$key" --ks-key-alias editor --ks-pass "file:$password_file" \
   --v4-signing-enabled false --out "$signed" "$unsigned"
 scripts/verify-android-cert.sh "$signer" "$signed"
-gh release create "$tag" "$signed" --draft --target "$commit" \
-  --title "APK Android $version" --notes "APK firmado para el flujo de publicación de GitHub Actions."
-git tag "$tag" "$commit"
+git worktree add --detach "$tmp/source" "$commit"
+cp "$signed" "$tmp/source/Editor-Documentos-Android.apk"
+git -C "$tmp/source" add Editor-Documentos-Android.apk
+git -C "$tmp/source" commit -m "Stage signed Android APK $version"
+git tag "$tag" "$(git -C "$tmp/source" rev-parse HEAD)"
 git push origin "refs/tags/$tag"

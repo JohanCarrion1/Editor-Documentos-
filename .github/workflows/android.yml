@@ -84,8 +84,6 @@ jobs:
   publish:
     if: startsWith(github.ref, 'refs/tags/apk-')
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: android-actions/setup-android@v3
@@ -94,15 +92,13 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - name: Verify APK staged by the signer
         env:
-          GH_TOKEN: ${{ github.token }}
           SIGNED_TAG: ${{ github.ref_name }}
         run: |
-          asset=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate |
-            jq -r --arg tag "$SIGNED_TAG" '.[] | select(.draft and .tag_name == $tag) |
-              .assets[] | select(.name == "Editor-Documentos-Android.apk") | .id')
-          test -n "$asset"
-          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H 'Accept: application/octet-stream' > Editor-Documentos-Android.apk
-          scripts/verify-android-cert.sh "$ANDROID_HOME/build-tools/35.0.0/apksigner" Editor-Documentos-Android.apk
+          apk=Editor-Documentos-Android.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          scripts/verify-android-cert.sh "$tools/apksigner" "$apk"
+          version="${SIGNED_TAG#apk-}"
+          "$tools/aapt" dump badging "$apk" | grep -F "versionName='$version'"
       - uses: actions/upload-artifact@v4
         with:
           name: Editor-Documentos-Android
