@@ -1438,9 +1438,6 @@ window.flushEditorDraft = () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) window.flushEditorDraft();
 });
-$('paper').addEventListener('click', event => {
-  if (pdfInline && event.target !== pdfInline.input) run(() => {});
-});
 
 renderLibrary();
 
@@ -1449,7 +1446,7 @@ new ResizeObserver(() => {
   const width = stage.clientWidth;
   if (width === stageWidth) return;
   stageWidth = width;
-  if (state.pdf && width && !state.busy) run(refresh);
+  if (state.pdf && width && !state.busy) run(refresh, false);
 }).observe(stage);
 stage.addEventListener('touchstart', event => {
   if (!state.mode && !pdfInline && state.zoom === 1 && event.touches.length === 1) {
