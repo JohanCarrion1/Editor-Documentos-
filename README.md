@@ -4,7 +4,9 @@ Editor PDF en español para Android. El procesamiento de documentos, el OCR y el
 
 ## Instalar
 
-Abre [APK Android en GitHub Actions](https://github.com/JohanCarrion1/Editor-Documentos-/actions/workflows/android.yml), selecciona una ejecución exitosa y descarga **Editor-Documentos-Android** desde **Artifacts**. Extrae el ZIP y abre `Editor-Documentos-Android.apk` en Android 8 o posterior. Los artefactos instalables desde la versión 1.7.0 usan el certificado fijo del proyecto. Las compilaciones de depuración anteriores requieren una última reinstalación. Guarda fuera de la app los documentos que quieras conservar antes de desinstalarlas.
+**[Descargar Editor de Documentos 1.7.0 para Android](https://github.com/JohanCarrion1/Editor-Documentos-/raw/refs/tags/apk-1.7.0/Editor-Documentos-Android.apk)**
+
+Abre `Editor-Documentos-Android.apk` en Android 8 o posterior. Si tienes instalada una compilación de depuración anterior a la versión 1.7.0, guarda fuera de la app los documentos que quieras conservar, desinstala esa compilación e instala este APK firmado.
 
 ## Abrir y crear archivos
 
@@ -68,4 +70,4 @@ gradle :app:assembleDebug :app:lintDebug
 
 El flujo de GitHub Actions firma con el mismo certificado cuando están configurados `ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD` en los secretos del repositorio. El archivo PKCS#12 debe contener el alias `editor`. Protege el almacén y su contraseña fuera del código. El certificado público esperado está en `scripts/android-cert.sha256`.
 
-Si no hay secretos, el flujo genera un APK interno sin firma. El mantenedor que custodia la clave puede firmarlo con `scripts/stage-signed-apk.sh`. El script prepara solo el binario firmado en un commit auxiliar fuera de la rama principal y crea la etiqueta `apk-<versión>` para publicarlo como artefacto de Actions. Actions comprueba el certificado antes de publicar el APK instalable.
+Si no hay secretos, el flujo genera un APK interno sin firma. El mantenedor que custodia la clave puede firmarlo con `scripts/stage-signed-apk.sh`. El script prepara solo el binario firmado en un commit auxiliar fuera de la rama principal y crea la etiqueta `apk-<versión>` para publicarlo como artefacto de Actions. Actions verifica el certificado y la versión del APK firmado. Tras una verificación exitosa, actualiza el enlace de instalación de este README para que apunte al APK de la nueva etiqueta.
